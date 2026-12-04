@@ -1,0 +1,2162 @@
+% =============================================================================
+%  SMART PLOW -- Studio di fattibilità del sistema estensimetrico distribuito
+%  VERSIONE COMPLETA (Parte I e Parte II), relazione unica in un solo .tex.
+%  Collocazione: ./versione_pesante/relazione_smart_plow_completa.tex
+%  La sintesi per la lettura rapida è in ./versione_alleggerita/: stesso
+%  impianto architetturale, dettaglio normativo e di collaudo ridotto.
+%
+%  Compilazione: manuale da VS Code (pdflatex, due passate per indice e ref).
+%  Nessun percorso assoluto, nessuna dipendenza da file esterni al progetto.
+%
+%  NOTA DI REVISIONE C (verifica incrociata con i datasheet ufficiali)
+%  ------------------------------------------------------------------
+%  Correzioni applicate al testo, tutte verificate sui documenti citati in
+%  "Documenti di riferimento":
+%   - ATtiny412: la memoria è 4 kB di flash / 256 B di SRAM (il 2 kB / 128 B
+%     è l'ATtiny212). Corretto nella tabella di confronto e nel testo.
+%   - ATtiny 1-series: l'ADC è a 10 bit, 115 kSPS, senza accumulo hardware
+%     (l'accumulo è della serie 2). Il documento ora parla di accumulo in
+%     software e non rivendica la funzione come periferica.
+%   - ATtiny412: la USART ha generatore di baud frazionario con auto-baud
+%     (datasheet DS40001911), quindi il divisore non è un limite.
+%   - INA333: deriva tipica 0,1 uV/C (non 0,2) e offset massimo 25 uV a G>=100.
+%     L'errore riferito all'ingresso su 40 K scende da 16 a 1 ue.
+%   - PIC18F26Q84: 64 kB flash / 8 kB SRAM / 1 kB EEPROM, 2 UART, CAN FD,
+%     ADCC a 12 bit, 64 MHz = 16 MIPS con ciclo a 4 clock (DS40002259).
+%   - MCP2562: 1 Mbit/s, ISO 11898-2 e -5, VIO 1,8-5,5 V, standby 5 uA,
+%     rilevazione di dominante permanente su TXD e sul bus (DS20005167).
+%   - Figura 1: etichetta "ramo x" sostituita da "ramo 1" (la x corsiva si
+%     legge male a corpo ridotto), etichette ancorate agli angoli dei riquadri
+%     e margini verticali per non toccare il bordo del riquadro tratteggiato.
+%   - "Parti I e II" -> "Parte I e Parte II" nel frontespizio.
+%   - Sitografia: ISO 11898-1:2015, ISO 11898-2:2016, ISO 16750-2:2012 e
+%     ISO 10605:2008 erano edizioni ritirate. Sostituite con 11898-1:2024,
+%     11898-2:2026, 16750-2:2023 e 10605:2023, verificate a catalogo ISO/IEC.
+%     Le norme non sono state lette nel testo integrale (a pagamento): e'
+%     verificata la scheda bibliografica, non il contenuto.
+%
+%  Nessuna modifica all'architettura, alle sezioni o alla numerazione.
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% --- Codifica e lingua -------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage{textcomp}
+
+% --- Matematica e unità -----------------------------------------------------
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{siunitx}
+\sisetup{
+  output-decimal-marker = {,},
+  group-separator       = {.},
+  per-mode              = symbol,
+  range-phrase          = {--},
+  range-units           = single
+}
+
+% --- Impaginazione -----------------------------------------------------------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,
+            headheight=14pt]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+
+% --- Grafica -----------------------------------------------------------------
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks = true,
+  linkcolor  = black,
+  citecolor  = black,
+  urlcolor   = black,
+  pdfencoding = auto,
+  pdftitle   = {Smart Plow - Studio di fattibilità del sistema estensimetrico distribuito (versione completa)},
+  pdfauthor  = {Sensori Innovativi}
+}
+
+% --- Comandi di progetto -----------------------------------------------------
+\newcommand{\ustrain}{\ensuremath{\text{\textmu}\varepsilon}}  % microdeformazione, testo o matematica
+\newcommand{\microx}{\texttt{micro\_x}}            % nodo di campo
+\newcommand{\frontend}{\texttt{ATtiny412/814}}     % front-end locale
+\newcommand{\nodo}{\texttt{PIC18F26Q84}}           % MCU del nodo di campo
+\renewcommand{\arraystretch}{1.18}
+
+% =============================================================================
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% Frontespizio sintetico
+% -----------------------------------------------------------------------------
+\begin{center}
+  {\LARGE\bfseries Sistema estensimetrico distribuito\\[1mm]
+   per aratro ``Smart Plow''}\\[4mm]
+  {\large Studio di fattibilità --- Parte I e Parte II}\\[2mm]
+  {\large Architettura, componenti, protocollo, firmware ed esercizio}
+\end{center}
+
+\vspace{2mm}
+\noindent\rule{\textwidth}{0.4pt}
+
+\vspace{3mm}
+\noindent
+\begin{tabular}{@{}ll@{}}
+  \textbf{Documento}      & Relazione tecnica di studio di fattibilità \\
+  \textbf{Versione}       & Completa --- Parte I e Parte II \\
+  \textbf{Revisione}      & C \\
+  \textbf{Data}           & \today \\
+  \textbf{Redazione}      & Gruppo di progetto Sensori Innovativi \\
+  \textbf{Stato}          & Bozza per revisione interna \\
+\end{tabular}
+
+\noindent\rule{\textwidth}{0.4pt}
+
+% -----------------------------------------------------------------------------
+\section*{Registro delle revisioni}
+\addcontentsline{toc}{section}{Registro delle revisioni}
+\begin{center}
+\small
+\begin{tabular}{@{}clp{8.2cm}l@{}}
+\toprule
+\textbf{Rev.} & \textbf{Data} & \textbf{Contenuto} & \textbf{Esito} \\
+\midrule
+A & \today & Prima emissione: perimetro, architettura a strati, topologia dei rami,
+            condizionamento estensimetrico, selezione dei microcontrollori. & -- \\
+B & \today & Parte~II: protocollo di campo e sincronizzazione, firmware e taratura,
+            distribuzione di potenza e protezioni, EMC, costi, piano di verifica. & -- \\
+C & \today & Revisione documentale: memoria ATtiny412, deriva INA333, accumulo ADC
+            in software, MIPS del PIC18, etichette della Figura~1, sitografia. & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% -----------------------------------------------------------------------------
+\section*{Sommario}
+\addcontentsline{toc}{section}{Sommario}
+
+Il documento definisce l'architettura di un sistema di misura estensimetrica
+distribuito destinato a un aratro con $N$ vomeri, finalizzato alla stima dello
+stato di carico di ciascun montante. La soluzione adotta un ramo di misura
+indipendente per vomere: ponte di Wheatstone sul montante, front-end digitale
+locale, collegamento UART punto-punto e nodo di campo con controller CAN
+integrato su un bus condiviso verso la stazione centrale.
+
+La Parte~I stabilisce perimetro e assunzioni, requisiti e criteri di
+accettazione, stratificazione del sistema e modalità di isolamento dei guasti,
+il confronto tecnico tra partitore resistivo e ponte di Wheatstone con la
+conseguente scelta della catena di condizionamento, e la selezione dei
+microcontrollori con il confronto tra tre architetture di nodo alternative.
+
+Lo studio ha carattere architetturale: non sono previste attività di
+prototipazione fisica. La Parte~II (sezioni 7--13) sviluppa il protocollo di
+campo e la sincronizzazione dei cicli, l'architettura del firmware e la
+strategia di taratura, la distribuzione di potenza con le protezioni, la
+compatibilità elettromagnetica, i costi e il piano di verifica.
+
+\vspace{2mm}
+\noindent\rule{\textwidth}{0.4pt}
+\newpage
+\tableofcontents
+\newpage
+
+% =============================================================================
+\section{Scopo, perimetro e assunzioni}
+% =============================================================================
+
+\subsection{Oggetto dello studio}
+
+L'oggetto è un aratro cosiddetto ``smart'', in cui ciascun vomere è strumentato
+con estensimetri applicati al montante (shank). Il sistema deve stimare, per ogni
+vomere, lo stato di carico in esercizio: entità della deformazione di flessione,
+presenza di sovraccarichi impulsivi (urto con ostacoli, sassi, radici),
+distribuzione non uniforme del carico lungo la linea dei corpi.
+
+Lo scopo funzionale non è la misura metrologica assoluta della deformazione, ma
+la \emph{ripetibilità} della lettura per ramo, la \emph{reattività} rispetto
+alle sollecitazioni transitorie e l'\emph{isolamento dei guasti}. Questa
+distinzione governa i requisiti di accuratezza: è ammessa un'incertezza
+dell'ordine dell'uno per cento del fondo scala, purché stabile nel tempo e
+confrontabile tra rami. La taratura assoluta, se richiesta, è un'attività
+successiva e non vincola l'architettura.
+
+\subsection{Perimetro}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{7.9cm}p{7.1cm}@{}}
+\toprule
+\textbf{All'interno del perimetro} & \textbf{All'esterno del perimetro} \\
+\midrule
+Trasduzione estensimetrica sul montante del vomere &
+Modello agronomico e stima dello sforzo di trazione teorico \\
+Condizionamento analogico del segnale &
+Attuazione (regolazione di profondità, angolo di incidenza, sicurezza) \\
+Digitalizzazione e diagnostica locale del ramo &
+Rete elettrica di bordo del trattore e relativa qualità dell'alimentazione \\
+Nodo di campo e protocollo sul bus CAN &
+ECU del trattore, sua applicazione e sua rete \\
+Stazione centrale: acquisizione, validazione, pubblicazione &
+Stack ISOBUS/J1939 e certificazione di conformità \\
+Interfaccia logica di confine verso la ECU &
+Prototipazione meccanica e integrazione sul telaio \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Assunzioni di progetto}
+
+Le valutazioni seguenti si fondano sulle assunzioni riportate in
+Tabella~\ref{tab:assunzioni}. Esse non sono vincoli di commessa: sono ipotesi di
+lavoro, da confermare o sostituire senza modificare l'architettura.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Assunzioni e grandezze di riferimento dello studio.}
+\label{tab:assunzioni}
+\begin{tabular}{@{}p{6.4cm}ll@{}}
+\toprule
+\textbf{Grandezza} & \textbf{Simbolo} & \textbf{Valore assunto} \\
+\midrule
+Numero di vomeri strumentati            & $N$            & da 4 a 12 \\
+Tensione di alimentazione dei nodi      & $V_{cc}$       & \SI{5}{\volt} $\pm$5\,\% \\
+Bus di campo                            & --             & CAN 2.0B, \SI{500}{\kilo\bit\per\second} \\
+Periodo di pubblicazione per ramo       & $T_c$          & \SI{10}{\milli\second} \\
+Deformazione nominale di esercizio      & $\varepsilon_n$& \num{1000}\,\ustrain \\
+Fondo scala del ramo                    & $\varepsilon_{FS}$ & $\pm$\num{2000}\,\ustrain \\
+Fattore estensimetrico della griglia    & $GF$           & \num{2.05} \\
+Resistenza nominale dell'estensimetro   & $R$            & \SI{350}{\ohm} \\
+Tensione di eccitazione del ponte       & $V_e$          & \SI{5}{\volt}, ratio-metrica con l'ADC \\
+Temperatura ambiente al montante        & $T_a$          & \SI{-20}{\celsius} \dots \SI{85}{\celsius} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La temperatura al montante è assunta come variabile lenta rispetto al ciclo di
+misura: gli effetti termici sono trattati come deriva di zero compensabile, non
+come disturbo dinamico.
+
+% =============================================================================
+\section{Requisiti e criteri di accettazione}
+% =============================================================================
+
+I requisiti sono espressi in forma verificabile (Tabella~\ref{tab:requisiti}),
+perché l'architettura deve
+poter essere giudicata sulla carta prima di qualsiasi realizzazione. La
+numerazione è stabile e viene richiamata nelle sezioni successive.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Requisiti di sistema e criterio di verifica.}
+\label{tab:requisiti}
+\begin{tabular}{@{}l p{7.3cm} p{6.3cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Criterio di verifica} \\
+\midrule
+R-01 & Un ramo di misura indipendente per ciascun vomere, $x=1\dots N$. &
+       Verifica di schema: nessuna risorsa condivisa tra rami oltre ad
+       alimentazione e bus. \\
+R-02 & Un singolo guasto su un ramo non deve degradare gli altri rami. &
+       Analisi dei modi di guasto: perdita massima di un ramo su $N$. \\
+R-03 & Alimentazione dei nodi a \SI{5}{\volt} da rete di bordo. &
+       Tolleranza statica $\pm$5\,\%, protezione da sovratensione e inversione. \\
+R-04 & Bus di campo CAN 2.0B a \SI{500}{\kilo\bit\per\second}. &
+       Carico di bus inferiore al 40\,\% con $N=12$. \\
+R-05 & Latenza di aggiornamento per ramo non superiore a \SI{10}{\milli\second}. &
+       Misura del periodo di trama in collaudo. \\
+R-06 & Risoluzione utile non peggiore di \num{10}\,\ustrain\ su
+       $\pm$\num{2000}\,\ustrain. &
+       Bilancio di misura e prova di ripetibilità a temperatura controllata. \\
+R-07 & Funzionamento da \SI{-20}{\celsius} a \SI{85}{\celsius} ambiente,
+       con derating del front-end a \SI{105}{\celsius}. &
+       Verifica dei margini termici dei componenti selezionati. \\
+R-08 & Sostituzione di un ramo in campo senza smontaggio del vomere e senza
+       ricalibrare l'intero sistema. &
+       Procedura di sostituzione su banco: tempo inferiore a \SI{15}{\minute}. \\
+R-09 & Un ramo guasto deve essere dichiarato non valido entro \SI{1}{\second}. &
+       Iniezione di guasto (ponte aperto, front-end inerte, trama corrotta). \\
+R-10 & Costo materiale per ramo compatibile con un impiego su macchina agricola. &
+       Distinta base a preventivo, volumi indicativi 100 pezzi. \\
+R-11 & Immunità elettromagnetica coerente con l'ambiente di un implemento. &
+       Piano di prova EMC da definire nella Parte~II. \\
+R-12 & Componenti saldabili o inseribili su zoccolo, senza package a sfera. &
+       Verifica distinta base: solo SOIC, DIP, SPDIP. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Architettura di sistema}
+% =============================================================================
+
+\subsection{Principi guida}
+
+L'architettura risponde a cinque principi, elencati in ordine di priorità. Ogni
+scelta delle sezioni successive deve poter essere ricondotta a uno di essi.
+
+\begin{enumerate}
+\item \textbf{Stratificazione.} Il sistema è suddiviso in strati con confine
+      funzionale e interfaccia esplicita. Ogni strato può essere sostituito
+      senza modificare gli altri, purché il contratto di interfaccia resti
+      invariato.
+
+\item \textbf{Indipendenza del ramo.} Il ramo di misura è l'unità minima di
+      guasto e l'unità minima di sostituzione. Tra rami non esistono risorse
+      condivise oltre all'alimentazione e al bus: nessun multiplexer analogico
+      comune, nessun convertitore condiviso, nessun clock condiviso.
+
+\item \textbf{Fail-silent e fail-visible.} Un ramo guasto non deve produrre dati
+      plausibili ma falsi: tace e viene dichiarato non valido con una diagnostica
+      esplicita. La stazione centrale distingue sempre ``valore assente'' da
+      ``valore nullo''.
+
+\item \textbf{Sostituibilità rapida.} Il modulo di ramo è inserito su
+      connettore, contiene la propria calibrazione in memoria non volatile e si
+      identifica univocamente sul bus. La sostituzione non richiede
+      riprogrammazione né ritaratura degli altri rami.
+
+\item \textbf{Osservabilità.} Ogni nodo pubblica stato, contatori di errore e
+      temperatura locale. Il sistema è diagnosticabile senza strumenti
+      aggiuntivi collegati alla macchina.
+\end{enumerate}
+
+Il principio 2 ha una conseguenza di costo: $N$ microcontrollori di nodo invece
+di uno solo con multiplexer. La scelta è deliberata, perché un guasto al
+multiplexer o al convertitore condiviso degraderebbe l'intero sistema, mentre il
+costo incrementale di un nodo a 28 pin è marginale rispetto al valore della
+macchina e del tempo di fermo.
+
+\subsection{Stratificazione del sistema}
+
+Gli strati, la loro funzione e il confine di interfaccia sono riassunti in
+Tabella~\ref{tab:strati}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Strati del sistema e relativi confini.}
+\label{tab:strati}
+\begin{tabular}{@{}l p{7.1cm} p{6.2cm}@{}}
+\toprule
+\textbf{Strato} & \textbf{Funzione} & \textbf{Confine di interfaccia} \\
+\midrule
+L0 & Trasduzione: estensimetri incollati sul montante, cablaggio di misura. &
+     Deformazione meccanica $\rightarrow$ variazione di resistenza. \\
+L1 & Condizionamento analogico: ponte di Wheatstone, amplificatore
+     differenziale, filtro anti-alias. &
+     Millivolt differenziali $\rightarrow$ tensione single-ended in banda utile. \\
+L2 & Digitalizzazione e diagnostica locale: front-end \frontend. &
+     Tensione analogica $\rightarrow$ trama UART validata da CRC. \\
+L3 & Concentrazione di ramo e protocollo di campo: nodo \microx. &
+     Trama UART $\rightarrow$ trama CAN con stato e contatori. \\
+L4 & Trasporto: transceiver CAN, cablaggio, terminazioni. &
+     Livello logico CAN $\rightarrow$ livello differenziale di bus. \\
+L5 & Orchestrazione: stazione centrale. &
+     Trame CAN $\rightarrow$ insieme di dati validati e storicizzati. \\
+L6 & Interfaccia di confine verso la ECU del trattore. &
+     Dataset pubblicato $\rightarrow$ consumatore esterno (fuori perimetro). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Topologia del ramo e schema a blocchi}
+
+Per ciascun vomere $x$ il ramo è costituito da: blocco estensimetrico sul
+montante, front-end locale \frontend\ collegato in modo punto-punto alla UART
+hardware del nodo \microx, e nodo di campo con transceiver CAN dedicato. Non
+esiste alcun elemento di commutazione tra i rami. Lo schema è in
+Figura~\ref{fig:topologia}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\footnotesize},
+  >={Latex[length=1.6mm,width=1.4mm]},
+  blk/.style={draw, rounded corners=1.5pt, minimum height=1.05cm,
+              text width=2.2cm, align=center, inner sep=2pt, fill=white},
+  nd/.style={blk, text width=3.0cm},
+  sig/.style={->, semithick},
+  lbl/.style={font=\scriptsize, inner sep=1.5pt}
+]
+
+  % ---------------- ramo 1 ----------------
+  \node[blk] (gx) at (0,0)     {Estensimetri\\sul montante};
+  \node[blk] (cx) at (3.0,0)   {Ponte + INA\\$G=100$};
+  \node[blk] (fx) at (6.0,0)   {Front-end\\ATtiny412/814};
+  \node[nd]  (nx) at (9.9,0)   {Nodo \microx\\PIC18F26Q84 + MCP2562};
+
+  \draw[sig] (gx) -- (cx);
+  \draw[sig] (cx) -- (fx);
+  \draw[sig] (fx) -- node[lbl,above]{UART 1:1} (nx);
+  \draw[sig] (nx) -- (12.6,0);
+
+  % ---------------- ramo N ----------------
+  \node[blk] (gN) at (0,-2.1)   {Estensimetri\\sul montante};
+  \node[blk] (cN) at (3.0,-2.1) {Ponte + INA\\$G=100$};
+  \node[blk] (fN) at (6.0,-2.1) {Front-end\\ATtiny412/814};
+  \node[nd]  (nN) at (9.9,-2.1) {Nodo \microx\\PIC18F26Q84 + MCP2562};
+
+  \draw[sig] (gN) -- (cN);
+  \draw[sig] (cN) -- (fN);
+  \draw[sig] (fN) -- node[lbl,above]{UART 1:1} (nN);
+  \draw[sig] (nN) -- (12.6,-2.1);
+
+  % ---------------- rami intermedi ----------------
+  \node at (4.5,-1.05) {$\vdots$};
+  \node at (9.9,-1.05) {$\vdots$};
+
+  % ---------------- bus di campo ----------------
+  \draw[very thick] (12.6,0.55) -- (12.6,-2.65);
+  \node[lbl, anchor=north west, align=left] at (12.75,0.5)
+        {CAN 2.0B\\\SI{500}{\kilo\bit\per\second}};
+
+  % ---------------- stazione centrale ----------------
+  \draw[semithick] (12.6,-2.65) -- (12.6,-3.5);
+  \draw[sig] (12.6,-3.5) -- (11.25,-3.5);
+  \node[blk, text width=3.1cm] (st) at (9.7,-3.5) {Stazione centrale};
+
+  % ---------------- confine ----------------
+  \node[blk, dashed, text width=5.4cm] (ecu) at (9.7,-5.05)
+        {Interfaccia di confine,\\fuori perimetro:\\verso la ECU del trattore};
+  \draw[sig, dashed] (st) -- (ecu);
+
+  % ---------------- contenitori tratteggiati ----------------
+  \node[draw, dashed, fit=(gx)(cx)(fx), inner sep=5pt] (rx) {};
+  \node[lbl, anchor=south west, inner sep=1pt, yshift=1pt]
+        at (rx.north west) {ramo 1};
+  \node[draw, dashed, fit=(gN)(cN)(fN), inner sep=5pt] (rN) {};
+  \node[lbl, anchor=north west, inner sep=1pt, yshift=-1pt]
+        at (rN.south west) {ramo $N$};
+
+  % margini verticali: evitano che l'etichetta superiore tocchi il bordo del riquadro
+  \node[inner sep=0pt, minimum size=0pt] at (0,1.05) {};
+  \node[inner sep=0pt, minimum size=0pt] at (0,-5.75) {};
+
+\end{tikzpicture}
+\caption{Topologia del sistema. Sono rappresentati il ramo 1 e il ramo $N$;
+gli $N-2$ rami intermedi sono identici. Ogni ramo è isolato fino al punto di
+connessione sul bus di campo; il collegamento tra front-end e nodo è una UART
+punto-punto, uno a uno.}
+\label{fig:topologia}
+\end{figure}
+
+\subsection{Nodo di campo \texorpdfstring{\microx}{micro\_x}}
+
+Il nodo di campo ha quattro compiti, tutti realizzabili senza risorse critiche
+condivise:
+
+\begin{itemize}
+\item acquisire le trame del front-end sulla prima UART hardware, applicare il
+      timeout di cuore e la validazione di trama;
+\item convertire la misura in una trama CAN con stato e contatore di sequenza;
+\item sorvegliare la propria temperatura e la propria alimentazione, e
+      dichiarare il derating o il guasto prima di diventare inaffidabile;
+\item conservare in EEPROM identità del ramo, coefficienti di taratura e
+      contatori di diagnosi persistenti, in modo che la sostituzione del modulo
+      sia tracciabile.
+\end{itemize}
+
+La seconda UART resta libera e viene assegnata alla porta di servizio
+(diagnostica e taratura locale), senza impegnare il bus di campo.
+
+\subsection{Bus di campo}
+
+Il bus è un CAN 2.0B a \SI{500}{\kilo\bit\per\second}, lineare, con terminazione
+di \SI{120}{\ohm} ai due estremi e derivazioni corte. Il transceiver è un
+MCP2562, alimentato a \SI{5}{\volt}, con pin di standby pilotato dal nodo e
+ingresso di riferimento del livello logico separato.
+
+Il contenuto della trama di misura è in Tabella~\ref{tab:trama}.
+Il carico di bus si dimensiona sulla trama peggiore. Una trama standard a 11 bit
+di identificatore con 8 byte di dati occupa 111 bit, interframe compreso; a
+$T_c=\SI{10}{\milli\second}$ ogni ramo contribuisce con \SI{11.1}{\kilo\bit\per\second}.
+Con $N=12$ il carico è di \SI{133}{\kilo\bit\per\second}, pari al 27\,\% della
+capacità del bus: margine sufficiente per trame di servizio e per la
+ritrasmissione dopo errore.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Contenuto della trama CAN di ramo (identificatore \texttt{0x180}~+~$(x-1)$).}
+\label{tab:trama}
+\begin{tabular}{@{}c l l p{6.6cm}@{}}
+\toprule
+\textbf{Byte} & \textbf{Campo} & \textbf{Formato} & \textbf{Note} \\
+\midrule
+0--1 & deformazione   & \texttt{int16}  & passo $1/16$\,\ustrain, fondo scala $\pm$\num{2048}\,\ustrain \\
+2    & temperatura     & \texttt{int8}   & \SI{1}{\celsius} per unità, sensore interno al nodo \\
+3    & stato           & bitfield        & ponte aperto, saturazione, taratura valida, derating \\
+4--5 & contatore       & \texttt{uint16} & incrementale, rileva perdita di trame \\
+6    & CRC-8           & \texttt{uint8}  & polinomio \texttt{0x07}, calcolato sui byte 0--5 \\
+7    & picco           & \texttt{int8}   & passo \num{16}\,\ustrain, saturazione a \num{4080}\,\ustrain \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il collegamento UART di ramo è punto-punto, corto (inferiore a \SI{30}{\centi\meter}
+sul modulo), a \SI{38.4}{\kilo\bit\per\second}, 8N1, con trama di 8 byte:
+intestazione, contatore, misura, stato, temperatura e CRC-8. La velocità è
+volutamente bassa: il divisore di baud è esatto a \SI{16}{\mega\hertz} e resta
+margine per la tolleranza dell'oscillatore interno non compensato in temperatura.
+Il tempo di trasferimento di una trama è \SI{2.1}{\milli\second}, compatibile
+con il periodo di \SI{10}{\milli\second}.
+
+\subsection{Interfaccia di confine con la ECU del trattore}
+
+L'interfaccia verso la ECU del trattore è fuori perimetro e viene qui definita
+solo come contratto logico, per evitare che scelte interne al sistema la
+vincolino prematuramente.
+
+Il confine è collocato sulla stazione centrale, che è l'unico punto di
+pubblicazione del dataset: identificativo del ramo, deformazione, validità,
+temperatura, marca temporale. Nessun nodo di campo è visibile alla ECU. Questa
+scelta realizza l'obiettivo di contenimento dei guasti: un difetto su un ramo o
+sul bus di campo non può propagarsi alla rete della macchina, e una
+riconfigurazione della ECU non tocca il sistema di misura.
+
+Il mezzo trasmissivo e il formato di pubblicazione (CAN della macchina, ISOBUS,
+Ethernet) saranno decisi nella Parte~II sulla base dei requisiti del costruttore.
+Il sistema di misura non ne dipende.
+
+\subsection{Comportamento in guasto e isolamento}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Modi di guasto, rilevazione e reazione.}
+\label{tab:guasti}
+\begin{tabular}{@{}p{4.2cm} p{4.7cm} p{6.1cm}@{}}
+\toprule
+\textbf{Scenario} & \textbf{Rilevazione} & \textbf{Reazione} \\
+\midrule
+Estensimetro o ponte interrotto &
+Lettura fuori scala o saturazione persistente al fondo scala &
+Ramo dichiarato non valido, diagnosi ``ponte''; gli altri rami proseguono \\
+Front-end inerte o bloccato &
+Timeout di cuore sulla UART (tre periodi) &
+Il nodo pubblica stato ``ramo assente'' con deformazione non valida \\
+Trama UART corrotta &
+CRC-8, contatore di sequenza, controllo di lunghezza &
+Scarto della trama; dopo $k$ errori consecutivi il ramo passa a ``comunicazione degradata'' \\
+Nodo di campo bloccato &
+Assenza di trama CAN per tre periodi; watchdog a finestra sul nodo &
+La stazione marca il nodo offline; il bus resta operativo \\
+Difetto elettrico sul bus &
+Contatori di errore CAN, stato bus-off del controller &
+Il nodo si autoisola senza perturbare gli altri; la stazione conta i nodi attivi \\
+Perdita di alimentazione di un ramo &
+Sottotensione locale, protezione con PTC per ramo &
+Gli altri rami non sono interessati; il guasto è localizzato al connettore \\
+Perdita dell'alimentazione comune &
+Assenza simultanea di tutti i nodi &
+La stazione dichiara l'intero sistema non disponibile: guasto di livello impianto, non di ramo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Condizionamento del segnale estensimetrico}
+% =============================================================================
+
+\subsection{Grandezze in gioco}
+
+La deformazione utile si traduce in una variazione relativa di resistenza
+secondo la relazione degli estensimetri:
+\begin{equation}
+\frac{\Delta R}{R} = GF \cdot \varepsilon .
+\label{eq:gf}
+\end{equation}
+Con $GF=\num{2.05}$ e $\varepsilon_n=\num{1000}$\,\ustrain\ si ottiene
+$\Delta R/R=\num{2.05e-3}$, cioè $\Delta R=\SI{0.72}{\ohm}$ su una griglia da
+\SI{350}{\ohm}. Il segnale è quindi una frazione di millesimo della grandezza
+di eccitazione: è questa la difficoltà dominante del condizionamento.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Bilancio preliminare delle grandezze del ramo di misura.}
+\label{tab:grandezze}
+\begin{tabular}{@{}p{6.8cm} r l@{}}
+\toprule
+\textbf{Grandezza} & \textbf{Valore} & \textbf{Nota} \\
+\midrule
+Variazione relativa di resistenza      & \num{2.05e-3} & adimensionale, da eq.~\eqref{eq:gf} \\
+Variazione assoluta su \SI{350}{\ohm}   & \num{0.717}   & \si{\ohm} \\
+Corrente di eccitazione del ponte       & \num{7.14}    & \si{\milli\ampere}, due rami da \SI{350}{\ohm} \\
+Dissipazione per estensimetro           & \num{17.9}    & \si{\milli\watt}, auto-riscaldamento trascurabile \\
+Uscita ponte, un estensimetro attivo    & \num{2.56}    & \si{\milli\volt} \\
+Uscita ponte, due estensimetri attivi   & \num{5.13}    & \si{\milli\volt} \\
+Uscita dopo amplificazione, $G=100$     & \num{0.51}    & \si{\volt}, caso a due estensimetri attivi \\
+Passo dell'ADC a 10 bit su \SI{5}{\volt} & \num{4.88}   & \si{\milli\volt} per LSB \\
+Risoluzione equivalente                 & \num{9.5}     & \ustrain\ per LSB, due estensimetri attivi \\
+Risoluzione con accumulo di 16 campioni & \num{2.4}     & \ustrain, rumore bianco ipotizzato \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Partitore resistivo}
+
+La configurazione più semplice colloca l'estensimetro come elemento variabile di
+un partitore alimentato dalla stessa tensione del ponte:
+\begin{equation}
+V_o = V_e \frac{R_g}{R_1 + R_g}, \qquad
+\left.\frac{\partial V_o}{\partial R_g}\right|_{R_g=R_1=R}
+= \frac{V_e}{4R}.
+\label{eq:partitore}
+\end{equation}
+All'equilibrio $V_o=V_e/2=\SI{2.5}{\volt}$ e la sensibilità differenziale vale
+$V_e/(4R)$, identica a quella di un quarto di ponte. Sviluppando al secondo
+ordine,
+\begin{equation}
+V_o = \frac{V_e}{2} + \frac{V_e}{4}\frac{\Delta R}{R}
+      - \frac{V_e}{8}\left(\frac{\Delta R}{R}\right)^2 ,
+\label{eq:partitore-svil}
+\end{equation}
+si osserva che la nonlinearità del partitore e quella del quarto di ponte
+coincidono al primo ordine di approssimazione. La differenza tra le due
+topologie non sta quindi nella sensibilità assoluta né nella linearità, ma
+nel \emph{punto di lavoro} e nella \emph{simmetria} del circuito.
+
+Il problema operativo del partitore è che il segnale utile, \SI{2.56}{\milli\volt},
+è sommerso da un offset di \SI{2.5}{\volt}: il rapporto segnale/offset è
+dell'ordine di $10^{-3}$. Un amplificatore a guadagno 100 porterebbe l'offset a
+\SI{250}{\volt}, valore incompatibile con qualsiasi alimentazione. La sottrazione
+dell'offset è quindi obbligatoria, e può avvenire solo in tre modi:
+
+\begin{enumerate}
+\item sottrazione in continua mediante un secondo partitore di riferimento
+      identico: la differenza tra due partitori alimentati dalla stessa tensione
+      \emph{è} un ponte di Wheatstone, con la differenza che i due rami non sono
+      progettati per compensarsi termicamente;
+\item accoppiamento in alternata: elimina l'offset ma elimina anche la componente
+      statica, che è proprio il carico di trazione da misurare;
+\item conversione differenziale con un ADC a doppio ingresso e guadagno
+      programmabile: ammissibile solo con convertitori che offrono un ingresso
+      realmente differenziale, non disponibile nel convertitore a 10 bit della
+      serie tinyAVR~1.
+\end{enumerate}
+
+A questo si aggiungono due limiti propri del partitore: la resistenza dei
+conduttori di collegamento si somma direttamente all'elemento attivo (errore di
+guadagno e deriva con la temperatura del cablaggio), e la deriva termica
+intrinseca della griglia non ha alcun elemento di riferimento che la compensi,
+perché nel partitore esiste un solo elemento sensibile.
+
+\subsection{Ponte di Wheatstone}
+
+Il ponte a quattro bracci con eccitazione $V_e$ fornisce, per un quarto di ponte,
+\begin{equation}
+V_o = V_e\left(\frac{R_g}{R_1+R_g}-\frac{1}{2}\right)
+    \simeq \frac{V_e}{4}\frac{\Delta R}{R},
+\label{eq:ponte-quarto}
+\end{equation}
+e per un mezzo ponte con due estensimetri attivi in bracci adiacenti e
+sollecitati in modo opposto,
+\begin{equation}
+V_o = V_e\left(\frac{R(1+\Delta R/R)}{R(1+\Delta R/R)+R(1-\Delta R/R)}
+      -\frac{1}{2}\right)
+    = \frac{V_e}{2}\frac{\Delta R}{R}.
+\label{eq:ponte-mezzo}
+\end{equation}
+La forma~\eqref{eq:ponte-mezzo} è esatta, non approssimata: con due elementi
+complementari il ponte è lineare in $\Delta R/R$ per qualsiasi ampiezza. La
+sensibilità raddoppia e la nonlinearità scompare; sono due proprietà che il
+partitore non possiede in nessuna configurazione a un solo elemento sensibile.
+
+Alle proprietà analitiche si aggiungono tre vantaggi di impianto.
+
+\paragraph{Compensazione termica per simmetria.} Le due griglie attive sono
+incollate su facce opposte del montante, a pari distanza dall'asse neutro: la
+flessione produce $+\varepsilon$ su una faccia e $-\varepsilon$ sull'altra,
+mentre la dilatazione termica e la deformazione apparente producono lo stesso
+segno su entrambe. Poiché i due elementi stanno nello stesso partitore, la
+temperatura li modifica dello stesso fattore e il rapporto resta centrato su
+$1/2$: la deriva di zero si cancella per costruzione, non per taratura, e la
+sensibilità scala solo di un fattore $(1+t)^{-1}$, con $t$ dell'ordine di
+$10^{-5}$ su un escursione di \SI{40}{\kelvin}. Il residuo reale dipende
+dall'abbinamento delle griglie e dallo scostamento del loro coefficiente di
+auto-compensazione, non dal ponte: con griglie abbinate scende a circa
+\num{1}\,\ustrain\ per \si{\celsius}, un ordine di grandezza in meno rispetto
+alla deriva non compensata di un partitore.
+
+\paragraph{Reiezione del modo comune.} La grandezza utile è la differenza tra i
+due punti di mezzo; l'eccitazione, il rumore di alimentazione e le tensioni
+indotte dal cablaggio agiscono in modo comune e vengono reietti dal guadagno di
+modo comune dell'amplificatore differenziale. Con un INA333 a $G=100$ il CMRR è
+dell'ordine di \SI{100}{\deci\bel}. Il valore assoluto dell'errore di modo comune
+viene inoltre rimosso dalla tara all'accensione, perché è una costante di
+punto di lavoro; ciò che resta da controllare è solo la sua deriva.
+
+\paragraph{Lettura ratio-metrica.} Se l'eccitazione del ponte e il riferimento
+dell'ADC sono la stessa tensione di \SI{5}{\volt}, la misura normalizzata
+$V_o/V_e$ non dipende dal valore assoluto dell'alimentazione: le oscillazioni
+lente della rete di bordo si cancellano nel rapporto. Il vincolo è che ADC e
+ponte condividano il riferimento, cosa che nella topologia proposta è
+verificata per costruzione.
+
+\subsection{Confronto e scelta}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Confronto tecnico tra partitore resistivo e ponte di Wheatstone per la
+lettura del montante del vomere.}
+\label{tab:confronto}
+\begin{tabular}{@{}p{3.9cm} p{5.3cm} p{5.7cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Partitore resistivo} & \textbf{Ponte di Wheatstone (mezzo ponte)} \\
+\midrule
+Sensibilità a parità di $V_e$ &
+$V_e/4 \cdot \Delta R/R$ &
+$V_e/4 \cdot \Delta R/R$ con un solo elemento attivo,
+$V_e/2 \cdot \Delta R/R$ con due elementi complementari \\
+Offset all'ingresso dell'amplificatore &
+\SI{2.5}{\volt} in continua, con segnale utile di \SI{2.56}{\milli\volt} &
+differenza di due punti di mezzo, segnale centrato sullo zero differenziale \\
+Guadagno utilizzabile &
+limitato dal fondo scala dell'offset: la sottrazione è obbligatoria prima
+dell'amplificazione &
+pari al guadagno dell'amplificatore, con tara dell'offset residuo \\
+Dipendenza da $V_{cc}$ &
+proporzionale, cancellabile solo con lettura ratio-metrica &
+proporzionale e ratio-metrica per costruzione se ADC e ponte condividono il riferimento \\
+Reiezione del modo comune &
+affidata alla sola simmetria del cablaggio: il rumore di alimentazione si somma al segnale &
+affidata al CMRR dell'amplificatore differenziale, \SI{100}{\deci\bel} a $G=100$ \\
+Deriva termica di zero &
+non compensata: \numrange{1}{2}\,\ustrain\ per \si{\celsius} con griglia
+auto-compensata, peggio senza &
+compensata dalla simmetria dei bracci attivi: residuo $\approx$\num{1}\,\ustrain\ per \si{\celsius} \\
+Cancellazione del carico assiale &
+non possibile con un solo elemento &
+ottenuta già con due griglie opposte, perché la trazione pura è un segnale di
+modo comune; completata con quattro elementi attivi \\
+Linearità &
+errore di secondo ordine $-\frac{V_e}{8}(\Delta R/R)^2$ &
+esatta con due elementi complementari \\
+Numero di elementi sensibili utilizzabili &
+uno &
+due o quattro \\
+Diagnostica &
+estensimetro aperto indistinguibile da fuori scala &
+sbilanciamento caratteristico, riconoscibile come guasto del ponte \\
+Complessità di circuito &
+minima: due resistenze e un amplificatore &
+quattro resistenze (due delle quali sono le griglie) e un amplificatore differenziale \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il confronto è riassunto in Tabella~\ref{tab:confronto} e si conclude a favore
+del ponte per una ragione strutturale, non
+marginale: la catena di misura prevista deve amplificare un segnale di pochi
+millivolt con guadagno dell'ordine di cento. Con il partitore questo è
+possibile solo sottraendo prima un riferimento, e la sottrazione di un
+riferimento a un partitore \emph{produce} un ponte. La topologia a ponte non è
+quindi una variante più raffinata del partitore: è la forma che il partitore
+deve assumere per poter essere amplificato. A questa conclusione si aggiungono i
+vantaggi operativi della simmetria termica e del raddoppio di sensibilità, che
+nel partitore non sono disponibili a nessun costo.
+
+\paragraph{Scelta adottata.} Mezzo ponte con due griglie da \SI{350}{\ohm}
+incollate su facce opposte del montante, eccitazione a \SI{5}{\volt} derivata
+dallo stesso riferimento dell'ADC, amplificatore differenziale a deriva nulla
+(INA333, $G=100$, $R_G=\SI{1.01}{\kilo\ohm}$), filtro anti-alias a due poli a
+\SI{1}{\kilo\hertz}, ingresso single-ended nell'ADC a 10 bit del front-end, con
+accumulo in software di 16 conversioni per blocco e 8 blocchi per finestra, per
+pubblicazione a \SI{100}{\hertz}.
+
+\subsection{Bilancio di misura}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Contributi all'incertezza del ramo, riferiti all'ingresso del ponte.}
+\label{tab:bilancio}
+\begin{tabular}{@{}p{6.2cm} l p{6.0cm}@{}}
+\toprule
+\textbf{Contributo} & \textbf{Entità} & \textbf{Trattamento} \\
+\midrule
+Quantizzazione dell'ADC (10 bit) &
+$\pm$\num{9.5}\,\ustrain &
+ridotta a $\pm$\num{2.4}\,\ustrain\ con accumulo di 16 campioni \\
+Rumore dell'amplificatore e delle resistenze &
+$<$\,\num{1}\,\ustrain &
+trascurabile nella banda di \SI{100}{\hertz} \\
+Offset e deriva dell'amplificatore &
+$\pm$\num{1}\,\ustrain\ su \SI{40}{\kelvin} &
+INA333: \SI{25}{\micro\volt} di offset e \SI{0.1}{\micro\volt\per\celsius} di deriva; offset rimosso dalla tara \\
+Deriva di zero del ponte &
+$\pm$\num{1}\,\ustrain\ per \si{\celsius} &
+compensazione software con sensore di temperatura del front-end \\
+Tolleranza delle griglie e del $GF$ &
+$\pm$1\,\% di guadagno &
+errore di guadagno, eliminato dalla taratura di ramo in EEPROM \\
+Nonlinearità residua del ponte &
+trascurabile &
+forma esatta a due elementi complementari \\
+\midrule
+\textbf{Incertezza complessiva stimata} &
+$\pm$\num{10}\,\ustrain &
+circa l'1\,\% del fondo scala utile, dominata dalla deriva termica di zero \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il termine dominante non è elettronico ma termomeccanico. Per questo il
+front-end integra un sensore di temperatura e la taratura di ramo memorizza i
+coefficienti di compensazione: è l'unica strada per tenere l'incertezza
+nell'intorno del punto percentuale senza ricorrere a griglie selezionate o a
+misure differite.
+
+\subsection{Cablaggio e disposizione}
+
+\begin{itemize}
+\item Coppia intrecciata per i due punti di mezzo del ponte, schermo connesso
+      al nodo dal solo lato del front-end, per evitare anelli di massa.
+\item Eccitazione e ritorno separati dai segnali, con stella di massa sul nodo;
+      la caduta sul conduttore di ritorno non deve passare per il riferimento
+      dell'ADC.
+\item Filtro RC differenziale e di modo comune il più vicino possibile
+      all'amplificatore, prima di qualsiasi percorso lungo sul circuito stampato.
+\item Distanza fisica tra la sezione analogica e il transceiver CAN; nessun
+      percorso analogico sotto il bus differenziale.
+\item Protezione con diodi TVS e resistenze di limitazione sui conduttori che
+      escono dal modulo, perché il cablaggio è esposto a scariche e a
+      transienti di manovra.
+\item Derating termico: il front-end resta sotto i \SI{105}{\celsius} con
+      \SI{20}{\kelvin} di margine rispetto alla massima temperatura assunta al
+      montante.
+\end{itemize}
+
+% =============================================================================
+\section{Selezione dei microcontrollori}
+% =============================================================================
+
+\subsection{Front-end locale: ATtiny412 e ATtiny814}
+
+Il front-end deve: convertire un segnale differenziale già amplificato,
+trasmetterlo su UART hardware, autodiagnosticare la propria memoria di programma
+e costare poco. La scelta tra la famiglia tinyAVR~1 e il capostipite ATtiny85 si
+gioca su un numero ridotto di punti, tutti verificabili a catalogo e riassunti
+in Tabella~\ref{tab:frontend}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Confronto tra ATtiny412/814 e ATtiny85 come front-end di ramo.}
+\label{tab:frontend}
+\begin{tabular}{@{}p{4.2cm} p{5.2cm} p{5.4cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{ATtiny412 / ATtiny814} & \textbf{ATtiny85} \\
+\midrule
+UART &
+USART hardware con generatore di baud frazionario e auto-baud &
+solo USI: la UART va emulata in software, con occupazione della CPU e
+tolleranza di clock ridotta \\
+Integrità della memoria &
+CRCSCAN hardware: verifica del contenuto di flash e EEPROM all'avvio &
+nessun periferico CRC \\
+Alimentazione &
+\SI{1.8}{\volt} \dots \SI{5.5}{\volt}, funzionamento nativo a \SI{5}{\volt} &
+\SI{1.8}{\volt} \dots \SI{5.5}{\volt}, nativo a \SI{5}{\volt} \\
+ADC &
+10 bit a \num{115} kSPS, riferimento selezionabile &
+10 bit a \num{15} kSPS, riferimento interno fisso \\
+Package e piedinatura &
+SOIC-8 (412) o SOIC-14 (814) con 6 o 12 I/O &
+DIP-8 o SOIC-8, 6 I/O \\
+Memoria di programma &
+flash \SI{4}{\kilo\byte}, SRAM \SI{256}{\byte} (412); flash \SI{8}{\kilo\byte},
+SRAM \SI{512}{\byte} (814) &
+flash \SI{8}{\kilo\byte}, SRAM \SI{512}{\byte} \\
+Toolchain e longevità &
+serie in produzione attiva, supporto UPDI, famiglia con migrazione prevista alla
+serie 2 a 14 pin &
+architettura storica, ancora disponibile ma senza evoluzione \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La UART hardware e il CRC di memoria sono i due elementi decisivi. La prima
+elimina una sorgente di errore e di carico CPU su un collegamento che deve essere
+affidabile perché è l'unico canale tra il ramo e il nodo; il secondo consente
+al front-end di dichiararsi inaffidabile se la propria memoria si è corrotta,
+cosa che un ATtiny85 non può fare senza codice aggiuntivo. L'alimentazione a
+\SI{5}{\volt} è invece comune alle due famiglie e non costituisce un criterio di
+scelta: è un requisito che entrambe soddisfano, e viene elencato per completezza.
+
+\paragraph{Scelta.} ATtiny412 come variante base, per il footprint minimo a 8 pin
+su un modulo che deve stare sul montante. ATtiny814 quando il ramo richiede
+elaborazione locale (media mobile, decimazione, memorizzazione dei coefficienti di
+taratura) o quando si vuole mantenere aperta la migrazione al package a 14 pin
+della serie~2, che offre un ADC a 12 bit realmente differenziale con PGA. La
+scelta tra le due varianti è una scelta di memoria, non di architettura: il
+firmware è lo stesso.
+
+La sostituibilità non è affidata al package del microcontrollore ma alla
+modularità del ramo: condizionamento e front-end risiedono su una scheda
+separata, collegata al nodo con un connettore, e la sostituzione avviene a
+livello di scheda. Il SOIC-8 è quindi accettabile anche in campo, perché il
+componente non viene mai dissaldato: si sostituisce il modulo, non il chip.
+
+\subsection{Nodo di campo: PIC18F26Q84}
+
+Il nodo di campo è l'elemento che determina la fattibilità del sistema, perché
+deve unire quattro requisiti che raramente convivono nello stesso dispositivo:
+alimentazione a \SI{5}{\volt}, controller CAN integrato, UART hardware e
+temperatura estesa.
+
+\begin{itemize}
+\item \textbf{Alimentazione nativa a \SI{5}{\volt}} (\SI{2.3}{\volt} \dots
+      \SI{5.5}{\volt}): nessun adattatore di livello verso il front-end, verso il
+      transceiver e verso i segnali di campo. Ogni traslatore eliminato è un
+      componente in meno e un modo di guasto in meno.
+\item \textbf{Controller CAN FD integrato}: nessun MCP2515 esterno, nessun bus SPI
+      esposto, nessuna latenza aggiuntiva tra misura e trama. Il modulo resta
+      compatibile CAN 2.0B, che è il protocollo scelto per il campo.
+\item \textbf{Due UART hardware}: una dedicata al front-end, una alla porta di
+      servizio. La comunicazione di ramo non condivide il canale con la
+      diagnostica.
+\item \textbf{Range termico fino a \SI{125}{\celsius}}: margine di
+      \SI{40}{\kelvin} rispetto alla temperatura massima assunta al montante,
+      senza derating del clock.
+\item \textbf{Package SPDIP-28}: inserimento su zoccolo, sostituzione in campo
+      con un cacciavite, senza stazione di saldatura. È il requisito R-08 tradotto
+      in una scelta di package.
+\item \textbf{Periferiche di supporto}: ADC a 12 bit con funzioni di calcolo
+      (media, filtri, confronti a soglia) per la sorveglianza termica e di
+      alimentazione, modulo CRC con scansione di memoria, watchdog a finestra,
+      logica configurabile.
+\item \textbf{Risorse}: \SI{64}{\kilo\byte} di flash, \SI{8}{\kilo\byte} di RAM,
+      \SI{1}{\kilo\byte} di EEPROM per identità, taratura e contatori di
+      diagnosi persistenti.
+\end{itemize}
+
+\subsection{Alternative valutate}
+
+\paragraph{STM32G0B1 (Cortex-M0+, \SI{3.3}{\volt}).} Offre FDCAN integrato, molta
+più memoria e prestazioni, e un ecosistema di sviluppo più moderno. Presenta
+però due costi di sistema: l'alimentazione a \SI{3.3}{\volt} impone adattatori di
+livello verso il front-end a \SI{5}{\volt}, il transceiver e i segnali di campo,
+e il dominio analogico va separato dal dominio digitale, con un conseguente
+aumento di componenti e di modi di guasto sul modulo. Il package non è
+inseribile su zoccolo nella maggior parte delle varianti, il che compromette la
+sostituibilità rapida. Il guadagno in prestazioni non è utilizzabile: il nodo
+deve pubblicare 8 byte ogni \SI{10}{\milli\second}.
+
+\paragraph{ATmega328PB con MCP2515.} È la soluzione più tradizionale e la più
+diffusa nei progetti hobbistici: AVR a \SI{5}{\volt} con architettura nota, CAN
+aggiunto tramite controller esterno su SPI. Il costo nascosto è architetturale:
+il controller esterno aggiunge un componente, un oscillatore, un bus SPI interno
+da proteggere e un ulteriore punto di guasto non diagnosticabile dal
+microcontrollore se non tramite lo SPI stesso. Il MCP2515 non supporta CAN FD e
+richiede una gestione software degli errori più complessa. Il risparmio di
+componente non compensa l'aumento di superficie e di modi di guasto.
+
+\subsection{Confronto tra architetture di nodo}
+
+Il confronto sintetico tra le tre architetture è in Tabella~\ref{tab:nodo}.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Confronto tra le tre architetture di nodo valutate.}
+\label{tab:nodo}
+\begin{tabular}{@{}p{2.9cm} p{3.85cm} p{3.85cm} p{3.85cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{PIC18F26Q84} & \textbf{STM32G0B1} &
+\textbf{ATmega328PB + MCP2515} \\
+\midrule
+Nucleo & PIC18 a 8 bit, \SI{64}{\mega\hertz} & Cortex-M0+, \SI{64}{\mega\hertz} &
+AVR a 8 bit, \SI{20}{\mega\hertz} \\
+Alimentazione & \SI{2.3}{\volt} \dots \SI{5.5}{\volt} &
+\SI{1.7}{\volt} \dots \SI{3.6}{\volt} &
+\SI{2.7}{\volt} \dots \SI{5.5}{\volt} \\
+Livello logico & nativo \SI{5}{\volt} & \SI{3.3}{\volt}, richiede traslatori &
+nativo \SI{5}{\volt} \\
+Controller CAN & CAN FD integrato & FDCAN integrato &
+assente: MCP2515 esterno su SPI \\
+UART hardware & 2 & 3 & 2 \\
+ADC & 12 bit con funzioni di calcolo & 12 bit & 10 bit \\
+Flash / RAM & \SI{64}{\kilo\byte} / \SI{8}{\kilo\byte} &
+\SI{512}{\kilo\byte} / \SI{144}{\kilo\byte} &
+\SI{32}{\kilo\byte} / \SI{2}{\kilo\byte} \\
+Temperatura massima & \SI{125}{\celsius} & \SI{125}{\celsius} (varianti selezionate) &
+\SI{105}{\celsius} \\
+Package inseribile su zoccolo & sì, SPDIP-28 & no &
+sì, DIP-28 \\
+Componenti aggiuntivi per il nodo & transceiver CAN & transceiver, traslatori di
+livello & transceiver, MCP2515, oscillatore, traslatori \\
+Superficie del modulo & minima & media & massima \\
+Modi di guasto del canale CAN & uno (transceiver) & uno (transceiver) &
+tre (transceiver, controller esterno, SPI) \\
+Complessità del firmware & bassa & media (HAL, clock tree) & media (gestione
+manuale del MCP2515) \\
+Costo indicativo del solo MCU & basso & medio-basso & basso, ma con componente
+CAN aggiuntivo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+I costi riportati sono indicativi e vanno confermati a preventivo sui volumi di
+commessa: essi servono a escludere scarti di ordine di grandezza, non a decidere
+il fornitore.
+
+\subsection{Esito della selezione}
+
+Il nodo adotta \nodo. La scelta è determinata da tre fattori, in ordine di peso:
+coerenza del dominio a \SI{5}{\volt} con il front-end e con il transceiver,
+assenza di componenti CAN esterni, e package inseribile su zoccolo che rende la
+sostituzione un'operazione di campo.
+
+Le due alternative restano disponibili come piani di ripiego documentati:
+STM32G0B1 se il \nodo\ divenisse indisponibile o se in futuro servisse
+elaborazione locale di livello superiore (diagnostica vibrazionale, identificazione
+del terreno); ATmega328PB con MCP2515 solo come soluzione di transizione, perché
+aggiunge modi di guasto proprio sul canale che deve essere il più robusto del
+sistema.
+
+% =============================================================================
+\section{Conclusioni della Parte~I}
+% =============================================================================
+
+La fattibilità architetturale del sistema è confermata sui punti esaminati.
+
+\begin{itemize}
+\item La topologia a un ramo per vomere, con front-end dedicato e nodo di campo
+      con CAN integrato, soddisfa i requisiti di isolamento dei guasti (R-02) e di
+      sostituibilità (R-08) senza ricorrere a ridondanze.
+\item Il bus CAN a \SI{500}{\kilo\bit\per\second} è ampiamente sufficiente fino a
+      $N=12$, con un carico del 27\,\% e senza necessità di CAN FD sul campo.
+\item Il ponte di Wheatstone a due elementi attivi è la scelta obbligata non per
+      superiorità metrologica assoluta, ma perché è l'unica topologia che
+      consente di amplificare il segnale con il guadagno richiesto e di compensare
+      la deriva termica per simmetria.
+\item L'incertezza stimata di $\pm$\num{10}\,\ustrain\ è compatibile con
+      l'obiettivo funzionale, purché la compensazione termica sia implementata in
+      firmware con il sensore di temperatura del front-end.
+\item Il \nodo\ coniuga alimentazione a \SI{5}{\volt}, CAN integrato, due UART e
+      package SPDIP: è l'unico dei tre candidati a soddisfare tutti i requisiti
+      senza componenti aggiuntivi sul canale di comunicazione.
+\end{itemize}
+
+\paragraph{Dalla Parte~I alla Parte~II.} Le sezioni 7--13 riprendono questi
+punti nell'ordine in cui vanno progettati: protocollo e sincronizzazione dei
+cicli, firmware e taratura, distribuzione di potenza e protezioni, compatibilità
+elettromagnetica, costi, piano di verifica. La sezione~13 chiude sull'intero
+studio, non solo sulla prima parte.
+
+% =============================================================================
+% ============================  PARTE II  =====================================
+% Sezioni 7-13. Il documento resta un unico file: le sezioni seguono la Parte I
+% con numerazione automatica e il preambolo non cambia.
+% =============================================================================
+
+% =============================================================================
+\section{Protocollo di campo e sincronizzazione dei cicli}
+% =============================================================================
+
+\subsection{Modello temporale}
+
+Il protocollo ha un solo vincolo forte: ogni ramo deve produrre una misura
+nuova ogni \SI{10}{\milli\second}, e la stazione deve poter confrontare i valori
+dei diversi vomeri come se fossero stati presi nello stesso istante. Non esiste
+invece alcun requisito di sincronismo stretto tra il front-end e il nodo: il
+front-end campiona sul proprio oscillatore, il nodo riceve, valida e marca
+temporalmente. Ogni elemento del sistema ha un solo compito temporale.
+
+Il periodo di \SI{10}{\milli\second} si appoggia a tre cadenze annidate:
+
+\begin{itemize}
+\item \textbf{\SI{1}{\kilo\hertz}} sul front-end: una conversione al millisecondo,
+      accumulata in blocchi; definisce la risoluzione temporale della misura.
+\item \textbf{\SI{8}{\milli\second}} di finestra di integrazione e
+      \textbf{\SI{10}{\milli\second}} di periodo di pubblicazione: la finestra è
+      più corta del periodo, così il trasferimento non si sovrappone
+      all'acquisizione dello stesso blocco.
+\item \textbf{\SI{10}{\milli\second}} di trama CAN, allineata da una trama di
+      sincronia emessa dalla stazione ogni \SI{100}{\milli\second}.
+\end{itemize}
+
+\subsection{Schema degli identificatori}
+
+Il bus è CAN 2.0B a \SI{500}{\kilo\bit\per\second}, identificatori a 11 bit. Lo
+schema di Tabella~\ref{tab:ids} assegna blocchi contigui, e la contiguità non è estetica: è la
+condizione perché l'arbitraggio serializzi i rami in ordine di indice senza
+collisioni distruttive.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mappa degli identificatori CAN. La priorità cresce al diminuire
+dell'identificatore.}
+\label{tab:ids}
+\begin{tabular}{@{}l l l l p{5.0cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Direzione} & \textbf{Periodo} & \textbf{DLC} & \textbf{Contenuto} \\
+\midrule
+\texttt{0x080} & stazione $\rightarrow$ tutti & \SI{100}{\milli\second} & 2 &
+contatore di ciclo a 16 bit, riferimento di fase \\
+\texttt{0x100}\,$+x-1$ & nodo $\rightarrow$ stazione & evento, max
+\SI{10}{\milli\second} & 4 & allarme: codice guasto, valore, contatore \\
+\texttt{0x180}\,$+x-1$ & nodo $\rightarrow$ stazione & \SI{10}{\milli\second} & 8 &
+media, picco, stato, temperatura, contatore, CRC \\
+\texttt{0x200}\,$+x-1$ & nodo $\rightarrow$ stazione & \SI{1000}{\milli\second} & 6 &
+stato esteso: contatori di errore, tensione, uptime \\
+\texttt{0x300}\,$+x-1$ & stazione $\rightarrow$ nodo & evento & 8 &
+comando: tara, azzera, carica coefficienti \\
+\texttt{0x380}\,$+x-1$ & nodo $\rightarrow$ stazione & evento & 6 &
+risposta al comando, esito ed eco \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+I blocchi sono dimensionati per lasciare spazio a due generazioni di rami
+($N\le 16$) senza rinumerare. Le trame di misura occupano un blocco contiguo di
+16 identificatori: l'ordine di trasmissione sul bus coincide quindi con l'ordine
+dei vomeri.
+
+Il byte 7 della trama di misura, lasciato riservato nella Parte~I, è assegnato
+al picco della finestra: è l'informazione che distingue un carico di lavoro
+regolare da un urto, e viaggia nello stesso ciclo della media senza aggiungere
+una trama al bus.
+
+La trama \texttt{0x200} ha anche la funzione di heartbeat: la stazione considera
+assente un nodo che non la emetta per tre periodi consecutivi. Un nodo può
+quindi tacere sulle misure, se le ritiene non valide, ma non può tacere sul
+proprio stato senza essere dichiarato fuori servizio.
+
+\subsection{Arbitraggio e dominio del bus}
+
+In CAN non esistono collisioni nel senso delle reti a contesa casuale. Ogni nodo
+trasmette l'identificatore bit per bit, in dominio; il bit dominante (0) vince
+sul recessivo (1). Un nodo che invia un bit recessivo e ne legge uno dominante
+perde l'arbitraggio, smette di trasmettere e passa in ricezione: la trama del
+vincitore non viene corrotta e il perdente la ritrasmette alla prima occasione
+utile, senza intervento del software.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.015cm, y=1cm,
+  every node/.style={font=\scriptsize},
+  >={Latex[length=1.2mm,width=1mm]}]
+
+  % assi
+  \draw[->] (-10,-0.25) -- (760,-0.25) node[right, anchor=west] {t [\si{\micro\second}]};
+  \foreach \t in {0,100,...,700} {
+    \draw (\t,-0.25) -- (\t,-0.45);
+    \node[below] at (\t,-0.45) {\t};
+  }
+
+  % etichette di riga
+  \node[left=4mm] at (0,3.45) {\texttt{0x180}};
+  \node[left=4mm] at (0,2.45) {\texttt{0x181}};
+  \node[left=4mm] at (0,1.45) {\texttt{0x182}};
+  \node[left=4mm] at (0,0.45) {bus};
+
+  % nodo 1
+  \fill[black!12] (0,3.30) rectangle (222,3.60);
+  \draw (0,3.30) rectangle (222,3.60);
+  \node[anchor=south] at (150,3.62) {arbitraggio vinto};
+
+  % nodo 2
+  \fill[black!12] (0,2.30) rectangle (24,2.60);
+  \draw (0,2.30) rectangle (24,2.60);
+  \fill[black!12] (228,2.30) rectangle (450,2.60);
+  \draw (228,2.30) rectangle (450,2.60);
+  \node at (24,2.45) {\textbf{$\times$}};
+  \node[anchor=west] at (40,2.45) {arbitraggio perso};
+
+  % nodo 3
+  \fill[black!12] (0,1.30) rectangle (24,1.60);
+  \draw (0,1.30) rectangle (24,1.60);
+  \fill[black!12] (228,1.30) rectangle (252,1.60);
+  \draw (228,1.30) rectangle (252,1.60);
+  \fill[black!12] (456,1.30) rectangle (678,1.60);
+  \draw (456,1.30) rectangle (678,1.60);
+  \node at (24,1.45) {\textbf{$\times$}};
+  \node at (252,1.45) {\textbf{$\times$}};
+
+  % bus
+  \fill[black!45] (0,0.30) rectangle (222,0.60);
+  \fill[black!45] (228,0.30) rectangle (450,0.60);
+  \fill[black!45] (456,0.30) rectangle (678,0.60);
+  \draw (0,0.30) rectangle (222,0.60);
+  \draw (228,0.30) rectangle (450,0.60);
+  \draw (456,0.30) rectangle (678,0.60);
+
+  % misura della trama, dentro la prima barra del bus
+  \node[fill=white, inner sep=1.5pt] at (111,0.45) {222 \si{\micro\second}};
+
+\end{tikzpicture}
+\caption{Arbitraggio tra tre rami con identificatori contigui
+(\texttt{0x180}, \texttt{0x181}, \texttt{0x182}). Con ID che differiscono solo
+negli ultimi bit la contesa si risolve in fondo all'identificatore: il costo è
+la serializzazione deterministica delle trame, in ordine crescente di $x$, e
+nessuna ritrasmissione.}
+\label{fig:arbitraggio}
+\end{figure}
+
+Il caso della Figura~\ref{fig:arbitraggio} è il peggiore: tre identificatori
+adiacenti differiscono solo nel bit meno significativo, quindi tutti e tre
+trasmettono quasi tutto l'identificatore prima che uno perda. Il risultato è
+comunque deterministico: la trama del vomere 1 passa, poi quella del 2, poi
+quella del 3, con uno scarto di \SI{228}{\micro\second} l'una dall'altra
+(222 di trama più 6 di intervallo tra trame). Con
+$N$ rami il ritardo massimo di un nodo entro il proprio ciclo è
+$(N-1)\times\SI{228}{\micro\second}$, cioè \SI{2.51}{\milli\second} con
+$N=12$: circa un quarto del periodo disponibile.
+
+Il ``dominio del bus'' ha anche un effetto sui guasti: la trama di errore è
+dominante per sei bit e sovrascrive qualsiasi trasmissione in corso. Un nodo che
+rileva un errore lo annuncia quindi a tutti, e il meccanismo di contenimento è
+intrinseco nel protocollo, non aggiunto dall'applicazione.
+
+\subsection{Ciclo di ramo: acquisizione, trasferimento, pubblicazione}
+
+La trama UART di ramo (Tabella~\ref{tab:trama-uart}) ha lunghezza fissa e otto
+byte: nessun campo
+variabile, nessuna negoziazione, nessuna ritrasmissione applicativa. Su un
+collegamento punto-punto lungo pochi centimetri la semplicità vale più della
+flessibilità, e il costo di una trama persa è un ciclo di misura, non un
+errore di sistema.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Formato della trama UART tra front-end e nodo.}
+\label{tab:trama-uart}
+\begin{tabular}{@{}c l l p{6.4cm}@{}}
+\toprule
+\textbf{Byte} & \textbf{Campo} & \textbf{Formato} & \textbf{Note} \\
+\midrule
+0   & intestazione & \texttt{0xA5}   & sincronismo di trama, valore non usato altrove \\
+1   & sequenza     & \texttt{uint8}  & contatore modulo 256, rileva trame perse \\
+2--3 & media       & \texttt{int16}  & passo $1/16$\,\ustrain, fondo scala $\pm$\num{2048}\,\ustrain \\
+4   & picco        & \texttt{int8}   & passo \num{16}\,\ustrain, saturazione a \num{4080}\,\ustrain \\
+5   & stato        & bitfield        & ponte aperto, saturazione, taratura valida \\
+6   & temperatura  & \texttt{int8}   & \SI{1}{\celsius} per unità, sensore interno \\
+7   & CRC-8        & \texttt{uint8}  & polinomio \texttt{0x07} sui byte 0--6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La risincronizzazione dopo una trama corrotta non usa un byte di sincronismo
+speciale: si attende un silenzio di almeno tre caratteri e si riparte
+dall'intestazione. Con un collegamento dedicato il caso è raro, e un timeout
+costa meno di un protocollo di escape.
+
+La catena temporale di un ramo si compone di quattro tratti, misurabili
+separatamente e quindi verificabili in collaudo; il bilancio è in
+Tabella~\ref{tab:latenza}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Bilancio temporale end-to-end del ramo.}
+\label{tab:latenza}
+\begin{tabular}{@{}p{7.4cm} r l@{}}
+\toprule
+\textbf{Tratto} & \textbf{Durata} & \textbf{Nota} \\
+\midrule
+Finestra di integrazione (media e picco) & \SI{8.0}{\milli\second} &
+8 blocchi da 16 conversioni ciascuno \\
+Trasferimento UART, 8 byte a \SI{38.4}{\kilo\bit\per\second} & \SI{2.08}{\milli\second} &
+80 bit, 8N1 \\
+Parsing, CRC, aggiornamento dello stato nel nodo & \SI{0.6}{\milli\second} &
+stima peggiore a \SI{64}{\mega\hertz} \\
+Trasmissione CAN, 111 bit a \SI{500}{\kilo\bit\per\second} & \SI{0.22}{\milli\second} &
+senza stuffing; \SI{266}{\micro\second} nel caso peggiore \\
+\midrule
+\textbf{Latenza end-to-end} & \SI{10.9}{\milli\second} & misura presentata alla stazione \\
+\textbf{Periodo di aggiornamento} & \SI{10}{\milli\second} & requisito R-05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.85cm, y=1cm,
+  every node/.style={font=\scriptsize},
+  >={Latex[length=1.2mm,width=1mm]}]
+
+  % asse dei tempi
+  \draw[->] (0,-1.15) -- (13.9,-1.15) node[right, anchor=west] {t [\si{\milli\second}]};
+  \foreach \t in {0,2,...,12} {
+    \draw (\t,-1.15) -- (\t,-1.35);
+    \node[below] at (\t,-1.35) {\t};
+  }
+
+  % riga 1: campionamento
+  \node[left=2mm, align=right] at (0,4.5) {campionamento\\\SI{1}{\kilo\hertz}};
+  \foreach \t in {0,1,...,13} {
+    \draw[thick] (\t,4.35) -- (\t,4.65);
+  }
+
+  % riga 2: finestra
+  \node[left=2mm, align=right] at (0,3.4) {finestra di\\integrazione};
+  \fill[black!10] (0,3.22) rectangle (8,3.55);
+  \draw (0,3.22) rectangle (8,3.55);
+  \fill[black!5] (10,3.22) rectangle (12.6,3.55);
+  \draw (10,3.22) rectangle (12.6,3.55);
+  \node[anchor=north] at (4,3.15) {8 ms, 8 blocchi};
+  \node[anchor=south east] at (12.5,3.68) {successiva};
+
+  % riga 3: UART
+  \node[left=2mm, align=right] at (0,2.3) {UART di ramo};
+  \fill[black!25] (8,2.12) rectangle (10.08,2.45);
+  \draw (8,2.12) rectangle (10.08,2.45);
+
+  % riga 4: nodo
+  \node[left=2mm, align=right] at (0,1.2) {nodo di campo};
+  \fill[black!25] (10.08,1.02) rectangle (10.68,1.35);
+  \draw (10.08,1.02) rectangle (10.68,1.35);
+
+  % riga 5: CAN
+  \node[left=2mm, align=right] at (0,0.1) {trama CAN};
+  \fill[black!45] (10.68,-0.08) rectangle (10.90,0.25);
+  \draw (10.68,-0.08) rectangle (10.90,0.25);
+  \draw[->] (10.92,0.28) -- (11.85,0.62)
+    node[anchor=west, align=left] {222 \si{\micro\second}\\111 bit};
+
+  % guide verticali
+  \draw[dashed] (8,4.95) -- (8,-1.0);
+  \draw[dashed] (10,4.95) -- (10,-1.0);
+  \node[above, anchor=south east] at (7.9,4.95) {fine finestra};
+  \node[above, anchor=south west] at (10.1,4.95) {nuovo ciclo};
+
+\end{tikzpicture}
+\caption{Catena temporale del ramo. Acquisizione e trasferimento sono
+sovrapposti: quando la trama parte, il ciclo successivo è già iniziato, quindi
+il ramo non ha tempi morti e la cadenza resta di \SI{10}{\milli\second}.}
+\label{fig:ciclo}
+\end{figure}
+
+La sovrapposizione mostrata in Figura~\ref{fig:ciclo} è deliberata. La finestra
+di \SI{8}{\milli\second} è più corta del periodo di \SI{10}{\milli\second}
+proprio per lasciare \SI{2}{\milli\second} al trasferimento senza interrompere
+l'acquisizione: il front-end è un sistema a doppio buffer, scrive il blocco
+corrente mentre trasmette il precedente.
+
+\subsection{Gestione del bus-off e contenimento dei guasti}
+
+Il controllore CAN del \nodo\ conta gli errori secondo ISO 11898-1. Gli stati
+e il comportamento applicativo sono in Tabella~\ref{tab:tec}. La politica
+applicativa non si limita a lasciare fare all'hardware: ogni stato del
+protocollo ha un effetto dichiarato sul sistema.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Stati del controllore CAN e comportamento applicativo del nodo.}
+\label{tab:tec}
+\begin{tabular}{@{}l l p{8.6cm}@{}}
+\toprule
+\textbf{Stato} & \textbf{Condizione} & \textbf{Comportamento del nodo} \\
+\midrule
+Error active & TEC $\le$ 127, REC $\le$ 127 &
+trasmissione nominale; error flag dominante; contatori pubblicati nella trama di stato \\
+Error passive & TEC o REC $>$ 127 &
+error flag solo recessivo, quindi meno incisivo sul bus; il nodo dimezza il ritmo
+delle trame di stato e alza il livello di diagnosi \\
+Bus-off & TEC $>$ 255 &
+trasmissione inibita; campionamento e diagnostica locale proseguono; rientro
+controllato secondo la politica seguente \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Rientro controllato.} Il controllore viene configurato in rientro
+manuale, cioè il nodo decide quando tornare operativo. La sequenza è:
+
+\begin{enumerate}
+\item il nodo attende un tempo di backoff $T_b = \SI{100}{\milli\second}\cdot 2^{n}$,
+      con $n$ numero di bus-off consecutivi, limitato a \SI{3.2}{\second};
+\item verifica che il bus sia in stato recessivo per almeno
+      \SI{2.8}{\milli\second} (128 occorrenze di 11 bit recessivi, il tempo di
+      rientro previsto dalla norma) prima di richiedere il rientro;
+\item rientra in error active e trasmette una sola trama di stato, senza
+      scaricare l'arretrato: i dati accumulati durante il bus-off non vengono
+      riversati sul bus, per non riprodurre la condizione che ha portato al
+      guasto;
+\item se il nodo entra in bus-off più di cinque volte in \SI{60}{\second},
+      passa a guasto permanente, smette di tentare e attende un comando
+      esplicito o un ciclo di alimentazione.
+\end{enumerate}
+
+Il punto 4 è il vero contenimento. Un nodo con un difetto fisico sul
+transceiver, lasciato libero di ritentare, occupa il bus con error flag e
+degraderebbe tutti gli altri rami: è il caso classico del ``babbling idiot''.
+Il latch dopo cinque tentativi trasforma un guasto elettrico in un ramo perso,
+che è esattamente ciò che il requisito R-02 chiede.
+
+\paragraph{Isolamento fisico.} Il transceiver è scelto in una variante con
+protezione da dominante permanente (timeout sul pin TXD) e pin di standby
+pilotato dal nodo. Se il \nodo\ si blocca con TXD basso, la protezione del
+transceiver rilascia il bus da sola: il guasto di un microcontrollore non può
+tenere dominante il CAN dell'intero aratro.
+
+\subsection{Sincronizzazione dei cicli e gestione del jitter}
+
+La stazione emette \texttt{0x080} ogni \SI{100}{\milli\second} con un contatore
+di ciclo. Il nodo confronta l'istante di arrivo con la propria griglia interna e
+applica una correzione a rampa:
+
+\begin{itemize}
+\item scarto entro \SI{0.5}{\milli\second}: nessuna azione, il jitter è
+      fisiologico;
+\item scarto tra \SI{0.5}{\milli\second} e \SI{2}{\milli\second}: il nodo
+      corregge di \SI{100}{\micro\second} per ciclo, senza salti, per non
+      introdurre discontinuità nella serie temporale;
+\item scarto oltre \SI{2}{\milli\second}: riallineamento immediato, coerente con
+      un evento di reset o di riconnessione.
+\end{itemize}
+
+La sincronia non serve al campionamento, che resta libero sul quarzo interno del
+front-end, ma alla \emph{comparabilità} dei rami: con le fasi allineate la
+stazione può costruire una fotografia di carico coerente, utile per riconoscere
+un vomere che lavora fuori asse.
+
+Il jitter residuo ha due componenti dichiarate. La prima è l'arbitraggio, fino a
+\SI{2.51}{\milli\second} con $N=12$, che dipende dall'ordine degli
+identificatori ed è quindi noto a priori. La seconda è l'oscillatore interno
+del nodo, con tolleranza dell'ordine del \SI{2}{\percent}: su un periodo di
+\SI{10}{\milli\second} sono \SI{200}{\micro\second} di deriva, riallineati a ogni
+trama di sincronia. Per questo ogni trama porta il contatore di ciclo a 16 bit
+del nodo, e la stazione ricostruisce l'istante assoluto sommando il proprio
+contatore di arrivo: nessuna trama viene attribuita al ciclo sbagliato.
+
+% =============================================================================
+\section{Architettura del firmware}
+% =============================================================================
+
+\subsection{Front-end ATtiny412/814}
+
+Il front-end ha un compito stretto e risorse modeste: \SI{4}{\kilo\byte} di
+flash e \SI{256}{\byte} di SRAM sulla variante 412, \SI{8}{\kilo\byte} e
+\SI{512}{\byte} sulla 814. Il firmware deve restare entro metà della memoria
+piccola, cioè sotto \SI{2}{\kilo\byte}, per lasciare spazio alla diagnostica;
+se servisse di più si passa all'814 senza cambiare codice.
+
+Il programma è una macchina a stati a ciclo singolo, temporizzata dal
+convertitore e conclusa dal watchdog. Non c'è sistema operativo e non serve:
+il numero di attività simultanee è due (conversione e trasmissione), e la
+seconda è gestita per interrupt.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Macchina a stati del front-end.}
+\label{tab:stati-fe}
+\begin{tabular}{@{}l p{5.6cm} p{6.0cm}@{}}
+\toprule
+\textbf{Stato} & \textbf{Azione} & \textbf{Uscita} \\
+\midrule
+\texttt{BOOT} & autotest della RAM, lettura dei coefficienti dalla EEPROM,
+     calcolo del CRC dei coefficienti & trama di stato con causa di reset;
+     passaggio a \texttt{ACQ} o a \texttt{FAULT} \\
+\texttt{ACQ} & 16 conversioni per blocco da \SI{1}{\milli\second},
+     8 blocchi per finestra; media e picco & valore medio, picco, temperatura \\
+\texttt{PACK} & conversione in unità di deformazione, saturazione del campo,
+     calcolo del CRC-8 & trama di 8 byte pronta nel buffer \\
+\texttt{TX} & avvio della trasmissione UART dal buffer alternato &
+     ritorno immediato a \texttt{ACQ} \\
+\texttt{FAULT} & memoria o ADC non coerenti all'autotest &
+     trama di guasto ripetuta, nessuna misura valida \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il filtraggio è in due stadi e non è un esercizio di stile: la media su 10
+campioni riduce il rumore bianco di un fattore $\sqrt{10}$, mentre il picco
+mantenuto nel blocco conserva l'informazione degli urti. Su un aratro la media
+da sola sarebbe un errore, perché l'evento che conta (la collisione con un
+ostacolo) è impulsivo e verrebbe cancellato dall'integrazione.
+
+Il watchdog è abilitato in modalità finestra con scadenza a
+\SI{100}{\milli\second} e viene servito solo al termine del ciclo completo. Una
+trama non trasmessa, quindi, provoca un reset invece di un silenzio: il nodo a
+valle riceve una trama di boot con la causa e la distingue da un guasto del
+collegamento.
+
+\subsection{Nodo di campo PIC18F26Q84}
+
+Il \nodo\ esegue uno scheduler cooperativo a cinque attività e lascia agli
+interrupt solo il lavoro che non può aspettare.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Attività del nodo di campo e budget di tempo.}
+\label{tab:tasks}
+\begin{tabular}{@{}p{4.0cm} p{2.6cm} p{7.4cm}@{}}
+\toprule
+\textbf{Attività} & \textbf{Periodo} & \textbf{Contenuto} \\
+\midrule
+UART di ramo (interrupt) & evento & parser a stati, verifica CRC-8, doppio
+     buffer, contatori di errore \\
+Ciclo di misura & \SI{10}{\milli\second} & conversione in unità ingegneristiche,
+     applicazione di offset e guadagno, composizione della trama CAN \\
+Diagnostica & \SI{1000}{\milli\second} & TEC/REC, tensione di alimentazione,
+     temperatura, uptime, esito dell'ultima taratura \\
+Allarme & evento & invio immediato con rate limit di \SI{10}{\milli\second} \\
+Comandi & evento & tara, azzera, scrittura coefficienti, con risposta \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il carico di CPU stimato resta sotto il \SI{5}{\percent}: il nodo ha
+\SI{64}{\mega\hertz} e quindi \num{16} MIPS, cioè 16 milioni di istruzioni al secondo
+con ciclo di istruzione a quattro clock, mentre il lavoro
+per ciclo è dell'ordine delle migliaia di istruzioni. La scelta di un
+microcontrollore sovradimensionato è voluta, perché lascia margine alla
+diagnostica e non al firmware applicativo.
+
+\paragraph{Stati del nodo.} La logica di stato è esplicita, perché è quella
+che la stazione interpreta.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Stati del nodo di campo e uscita verso la stazione.}
+\label{tab:stati-nodo}
+\begin{tabular}{@{}l p{5.4cm} p{6.2cm}@{}}
+\toprule
+\textbf{Stato} & \textbf{Condizione di ingresso} & \textbf{Trama pubblicata} \\
+\midrule
+\texttt{INIT} & alimentazione applicata & stato con causa di reset, misura non
+     valida \\
+\texttt{RUN} & almeno una trama UART valida negli ultimi \SI{30}{\milli\second} &
+     misura valida, stato nominale \\
+\texttt{DEGRADED} & trame perse oltre il \SI{10}{\percent} o un solo parametro
+     fuori range & misura valida con flag di degrado, contatori esposti \\
+\texttt{STALE} & ultima trama valida tra \SI{30}{\milli\second} e \SI{1}{\second} &
+     misura non valida, valore precedente e età dichiarata \\
+\texttt{FAILED} & nessuna trama valida da oltre \SI{1}{\second} o autotest fallito &
+     stato di guasto, nessun valore di misura \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La distinzione tra \texttt{STALE} e \texttt{FAILED} è il punto in cui il sistema
+evita l'errore più insidioso: pubblicare l'ultimo valore come se fosse fresco.
+Un dato vecchio di \SI{200}{\milli\second} è plausibile e falso; un dato
+dichiarato vecchio è informazione.
+
+\subsection{Strategia di taratura}
+
+La taratura è separata in due parti che non vanno confuse, perché hanno
+sorgenti di errore diverse e frequenze di ripetizione diverse.
+
+\paragraph{Zero meccanico.} Si esegue a vomere sollevato, senza carico
+applicato, con la macchina ferma. Il front-end media \SI{2}{\second} di segnale
+e memorizza l'offset. La procedura rifiuta il risultato se la deviazione
+standard supera \num{2}\,\ustrain\ (macchina in vibrazione) o se l'offset cade
+fuori da $\pm$\num{300}\,\ustrain\ (montaggio o incollaggio fuori specifica). Lo
+zero dipende dalla catena elettrica, non dalla geometria: va rifatto quando si
+sostituisce il front-end o il ponte, non quando si sostituisce il nodo.
+
+\paragraph{Guadagno di span.} Si determina in banco con una cella di carico di
+riferimento, applicando tre livelli (25, 50 e \SI{75}{\percent} del fondo scala)
+e interpolando una retta. Il coefficiente viene memorizzato come intero in parti
+per milione; il criterio di accettazione è un coefficiente di determinazione
+$R^2 > 0.999$ e uno scarto residuo inferiore a \num{5}\,\ustrain. Lo span
+dipende dalla geometria del montante e dalle griglie: si determina una volta per
+modello di vomere, non a ogni esemplare.
+
+\paragraph{Compensazione termica.} In camera climatica si registra la curva a
+vuoto e a carico noto su cinque temperature tra \SI{-20}{\celsius} e
+\SI{85}{\celsius}. Si memorizzano due soli coefficienti, offset e pendenza,
+perché il modello lineare basta a portare il residuo sotto la soglia; il
+termine quadratico si introduce solo se il residuo supera \num{5}\,\ustrain\ su
+tutta la curva.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Passi di taratura, strumenti e criticità.}
+\label{tab:taratura}
+\begin{tabular}{@{}p{2.6cm} p{5.2cm} p{5.6cm}@{}}
+\toprule
+\textbf{Passo} & \textbf{Condizione e metodo} & \textbf{Criticità e frequenza} \\
+\midrule
+T0 zero & vomere sollevato, \SI{2}{\second} di media, controllo di dispersione &
+     a ogni sostituzione di ponte o front-end; \SI{2}{\minute} \\
+T1 span & banco con cella di riferimento, tre punti, regressione &
+     una volta per modello di vomere; sostituisce la taratura assoluta \\
+T2 deriva & camera climatica, cinque temperature, modello lineare &
+     una volta per modello; richiede un prototipo strumentato \\
+T3 verifica & carico noto al \SI{50}{\percent} del fondo scala &
+     a ogni esemplare, criterio \num{10}\,\ustrain \\
+T4 ripristino & sostituzione in campo, tara automatica a vuoto &
+     sempre; il coefficiente di span resta nel nodo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il ripristino in campo (T4) è possibile perché i coefficienti di span stanno
+nel nodo e non nel front-end. Sostituire la scheda del ramo azzera solo la parte
+elettrica: la tara automatica a vuoto la ricostruisce in due secondi, dentro il
+limite di quindici minuti del requisito R-08.
+
+% =============================================================================
+\section{Alimentazione, protezioni e distribuzione}
+% =============================================================================
+
+\subsection{Bilancio elettrico dei rami}
+
+Il dimensionamento parte dai consumi reali, che sono piccoli e vanno dichiarati
+tali: è proprio la loro entità a rendere non ovvia la scelta della
+distribuzione. I valori sono in Tabella~\ref{tab:consumi}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Consumo per ramo a \SI{5}{\volt}.}
+\label{tab:consumi}
+\begin{tabular}{@{}p{7.0cm} r l@{}}
+\toprule
+\textbf{Voce} & \textbf{Corrente} & \textbf{Nota} \\
+\midrule
+Ponte estensimetrico (due rami da \SI{350}{\ohm}) & \SI{7.1}{\milli\ampere} &
+eccitazione a \SI{5}{\volt} \\
+\frontend\ a \SI{16}{\mega\hertz} & \SI{4.0}{\milli\ampere} & media sul ciclo \\
+Amplificatore INA333 & \SI{0.1}{\milli\ampere} & micropotenza \\
+\nodo\ a \SI{64}{\mega\hertz} & \SI{10}{\milli\ampere} & stima da datasheet \\
+Transceiver MCP2562 & \SI{6}{\milli\ampere} & dominio incluso \\
+\midrule
+\textbf{Totale per ramo} & \SI{27.2}{\milli\ampere} & assunto \SI{30}{\milli\ampere} nei calcoli \\
+\textbf{Picco per ramo} & \SI{40}{\milli\ampere} & transitorio di trasmissione \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Con sei rami distribuiti su \SI{9}{\metre} di dorsale, con sezione da
+\SI{0.5}{\milli\metre\squared} e derivazioni ogni \SI{1.5}{\metre}, la caduta
+cumulata sul conduttore di andata e ritorno vale circa \SI{65}{\milli\volt}:
+l'\SI{1.3}{\percent} del binario a \SI{5}{\volt}, lo \SI{0.54}{\percent} di un bus
+a \SI{12}{\volt}. Le perdite resistive del cavo sono dell'ordine di
+\SI{8.5}{\milli\watt}: irrilevanti in entrambi i casi.
+
+Il dato va letto per quello che è: a queste correnti la caduta IR \emph{non} è
+il criterio di scelta. Lo diventerebbe con carichi dieci volte maggiori, per
+esempio se in futuro si aggiungesse un riscaldatore del ponte o un attuatore
+locale. La scelta si gioca quindi su altro.
+
+\subsection{Binario comune a 5 V contro bus a 12 V con conversione locale}
+
+Il confronto criterio per criterio è in Tabella~\ref{tab:distribuzione}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Confronto tra le due architetture di distribuzione.}
+\label{tab:distribuzione}
+\begin{tabular}{@{}p{3.2cm} p{5.2cm} p{5.2cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Binario comune a \SI{5}{\volt}} &
+\textbf{Bus a \SI{12}{\volt} con conversione locale} \\
+\midrule
+Caduta IR sul cavo & \SI{65}{\milli\volt} con sei rami,
+\SI{1.3}{\percent} del rail & \SI{65}{\milli\volt}, \SI{0.54}{\percent} del bus;
+     il regolatore locale la elimina \\
+Perdite & \SI{8.5}{\milli\watt} di cavo, trascurabili &
+     \SI{8.5}{\milli\watt} di cavo più \SI{0.21}{\watt} per ramo dissipati nel
+     regolatore lineare \\
+Efficienza & alta: nessuna conversione locale &
+     \SI{42}{\percent} con regolatore lineare, accettabile solo perché la
+     corrente è piccola \\
+Immunità al disturbo & il rumore di un ramo si propaga a tutti attraverso
+     l'impedenza comune del binario & ogni ramo ha un filtro e un regolatore che
+     isolano il proprio dominio locale \\
+Caduta sulla massa & il ritorno di tutti i rami scorre sullo stesso conduttore &
+     il ritorno è locale, la corrente di ogni ramo resta nel proprio tratto \\
+Guasto di un ramo & un corto sul ramo abbassa il rail condiviso; il PTC
+     interviene ma il disturbo è comune & il corto è limitato dal PTC locale;
+     il bus non se ne accorge \\
+Punto singolo di guasto & sì: il convertitore centrale alimenta tutto &
+     no: la perdita di un regolatore locale isola un ramo \\
+Componenti per ramo & nessuno in più & regolatore, condensatori, filtro,
+     protezione: circa \num{1.35}\,\texteuro \\
+Complessità e rischio & minima, ma un solo progetto da validare &
+     ripetuta $N$ volte, con $N$ opportunità di errore di montaggio \\
+Dissipazione termica & concentrata nella stazione &
+     \SI{0.21}{\watt} per ramo, circa \SI{8}{\kelvin} di sovratemperatura in un
+     contenitore chiuso \\
+Scalabilità futura & limitata: il binario è già al limite utile &
+     ampia: il bus regge carichi superiori senza ridisegno \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La tabella mostra che il criterio decisionale non è la caduta di tensione, che
+è uguale e piccola nei due casi, ma la topologia dei guasti. Con un rail
+comune, il convertitore centrale è un punto singolo di guasto per l'intero
+aratro e ogni corto di ramo è un evento di sistema. Con la conversione locale,
+un corto è un evento di ramo e la perdita di un regolatore è indistinguibile,
+dal punto di vista della stazione, dalla perdita di quel solo ramo.
+
+\paragraph{Scelta adottata.} Bus a \SI{12}{\volt} derivato dalla rete di bordo,
+con regolatore lineare locale a \SI{5}{\volt} su ciascun ramo, filtro a $\pi$
+in ingresso e PTC resettabile per ramo. Il regolatore è scelto con tensione
+massima di ingresso di \SI{45}{\volt}, compatibile con i transienti di load dump
+della rete a \SI{12}{\volt} già limitati da un TVS centrale.
+
+La dissipazione di \SI{0.21}{\watt} per ramo è il prezzo dell'assenza di
+commutazione: un convertitore switching ridurrebbe la perdita a pochi
+milliwatt, ma introdurrebbe un rumore commutato a poca distanza da un
+amplificatore che deve risolvere frazioni di millivolt. In un sistema dove il
+segnale utile è di \SI{2.5}{\milli\volt} la scelta corretta è il regolatore
+lineare, e la termica si risolve con la superficie del contenitore.
+
+\subsection{Transienti e protezioni}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Eventi avversi, livello di prova e protezione adottata.}
+\label{tab:protezioni}
+\begin{tabular}{@{}p{4.0cm} p{4.4cm} p{5.0cm}@{}}
+\toprule
+\textbf{Evento} & \textbf{Livello assunto} & \textbf{Protezione} \\
+\midrule
+Load dump (perdita di carico) & ISO 16750-2, livello B, \SI{35}{\volt} &
+TVS centrale sul bus \SI{12}{\volt}, regolatore a \SI{45}{\volt} di ingresso \\
+Transienti induttivi & ISO 7637-2, impulsi 1, 2a, 3a, 3b &
+diodo di ricircolo sulle elettrovalvole, TVS locale, filtro RC sul connettore \\
+Scarica elettrostatica & ISO 10605, $\pm$\SI{8}{\kilo\volt} a contatto &
+TVS bidirezionale su ogni linea che esce dal contenitore \\
+Transiente veloce a raffica & IEC 61000-4-4, \SI{2}{\kilo\volt} &
+ferrite in modo comune e condensatori di bypass sul connettore \\
+Inversione di polarità & \SI{-14}{\volt} per \SI{60}{\second} &
+diodo in serie o MOSFET ideale sul ramo positivo \\
+Sovracorrente di ramo & corto franco sul connettore &
+PTC resettabile, corrente di tenuta \SI{100}{\milli\ampere}, scatto
+\SI{200}{\milli\ampere} \\
+Sovratensione interna & guasto del regolatore &
+diodo zener di clamp sul rail a \SI{5}{\volt} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Masse e schermi.} La massa di potenza e quella analogica si uniscono
+in un solo punto per ramo, sotto il connettore del regolatore; la corrente di
+ritorno del ponte non attraversa quel nodo. Lo schermo del cavo di segnale è
+connesso al contenitore a 360 gradi dal lato del ramo e tramite un condensatore
+da \SI{4.7}{\nano\farad} dall'altro: continuità alle alte frequenze, nessun
+anello a corrente continua.
+
+\paragraph{Isolamento galvanico.} Non è previsto. Il ponte e la struttura
+meccanica sono allo stesso potenziale del telaio, la differenza di potenziale
+tra rami resta entro pochi volt e l'amplificatore differenziale ha un range di
+modo comune che la copre. Introdurre isolatori aggiungerebbe alimentazioni
+isolate, condensatori di barriera e un nuovo modo di guasto, senza risolvere un
+problema che non esiste a bordo macchina.
+
+% =============================================================================
+\section{Compatibilità elettromagnetica}
+% =============================================================================
+
+\subsection{Sorgenti di disturbo e accoppiamenti}
+
+L'ambiente di un implemento agricolo è peggiore di quello di un'autovettura per
+tre motivi: correnti di manovra elevate e vicine, cablaggio lungo e non
+schermato, presenza di polvere e umidità che degradano le connessioni.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Sorgenti di disturbo, accoppiamento e contromisura di progetto.}
+\label{tab:sorgenti}
+\begin{tabular}{@{}p{4.2cm} p{4.2cm} p{5.0cm}@{}}
+\toprule
+\textbf{Sorgente} & \textbf{Accoppiamento} & \textbf{Contromisura} \\
+\midrule
+Alternatore e regolatore & condotto sul \SI{12}{\volt}, ripple a
+     \SI{1}{\kilo\hertz}--\SI{10}{\kilo\hertz} &
+     filtro a $\pi$ per ramo, reiezione del regolatore lineare \\
+Elettrovalvole idrauliche & induttivo sul cablaggio, transiente ripetuto &
+     diodi di ricircolo alla sorgente, doppino sul segnale, TVS \\
+Frizione e presa di forza & radiated e condotto a larga banda &
+     schermo del cablaggio, ferrite in modo comune, terminazione CAN corretta \\
+Saldatrici in manutenzione & condotto e radiated, alta energia &
+     nessuna protezione possibile in esercizio: il sistema va spento e
+     riconnesso dopo l'intervento \\
+Telefoni e radio mobili & radiated, campo vicino &
+     contenitore metallico, filtro sul connettore, layout con piano di massa \\
+Scariche statiche & contatto e aria &
+     TVS, percorsi di scarica corti verso il telaio \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Buone pratiche di cablaggio e layout}
+
+\begin{itemize}
+\item Doppino intrecciato per il ponte, con passo stretto; schermo connesso a
+      360 gradi al connettore, non con una treccia.
+\item CAN con doppino twistato, terminazione di \SI{120}{\ohm} ai due estremi
+      fisici del bus, derivazioni inferiori a \SI{0.3}{\metre}.
+\item Nessuno stub di segnale analogico sotto il bus differenziale; separazione
+      fisica tra la sezione di condizionamento e il transceiver.
+\item Piano di massa continuo sotto il front-end analogico, con taglio tra
+      massa analogica e massa di potenza e un solo punto di unione.
+\item Filtro differenziale e di modo comune il più vicino possibile
+      all'amplificatore, prima di qualsiasi percorso lungo.
+\item Contenitore metallico collegato al telaio con una connessione a bassa
+      induttanza, non con un filo singolo.
+\end{itemize}
+
+\subsection{Piano di prova EMC}
+
+Le prove, i livelli e i criteri di accettazione sono in Tabella~\ref{tab:emc}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Piano di prova EMC e criteri di accettazione.}
+\label{tab:emc}
+\begin{tabular}{@{}p{4.0cm} p{4.2cm} p{5.2cm}@{}}
+\toprule
+\textbf{Prova} & \textbf{Livello} & \textbf{Criterio} \\
+\midrule
+Immunità irradiata & ISO 11452-2, \SI{100}{\volt\per\metre},
+     \SI{80}{\mega\hertz}--\SI{2}{\giga\hertz} &
+     nessun reset, errore di misura inferiore a \num{5}\,\ustrain \\
+Immunità condotta & ISO 11452-4, BCI \SI{60}{\milli\ampere} &
+     nessuna trama persa oltre una su mille \\
+Transienti & ISO 7637-2, impulsi 1, 2a, 3a, 3b &
+     nessun guasto permanente, ripresa entro \SI{1}{\second} \\
+Load dump & ISO 16750-2, livello B, \SI{35}{\volt} &
+     nessun danno, ripresa automatica \\
+ESD & ISO 10605, $\pm$\SI{8}{\kilo\volt} contatto &
+     nessun latch-up, ripresa entro \SI{1}{\second} \\
+Emissione condotta & CISPR 25, classe 5 &
+     rispetto dei limiti con margine di \SI{6}{\deci\bel} \\
+Emissione irradiata & CISPR 25, classe 5 &
+     rispetto dei limiti con margine di \SI{6}{\deci\bel} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le prove si eseguono su un ramo singolo e su un sistema completo con $N=6$,
+perché il comportamento in campo comune può differire: con sei rami il
+cablaggio è più lungo, l'antenna è più grande e le correnti di modo comune
+si sommano.
+
+% =============================================================================
+\section{Analisi dei costi}
+% =============================================================================
+
+\subsection{Ipotesi}
+
+I costi sono stime parametriche a volumi di cento pezzi, IVA esclusa, prezzi di
+listino distributore, manodopera a \num{30}\,\texteuro/ora. Servono a collocare
+il sistema in un ordine di grandezza e a individuare le leve di riduzione, non a
+formare un prezzo. La variabilità attesa sui componenti elettronici è del
+$\pm$\SI{30}{\percent} a questi volumi.
+
+\subsection{Costo per ramo}
+
+La distinta base stimata è in Tabella~\ref{tab:costi-ramo}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Distinta base stimata per singolo ramo.}
+\label{tab:costi-ramo}
+\begin{tabular}{@{}p{8.0cm} r@{}}
+\toprule
+\textbf{Voce} & \textbf{Costo [\texteuro]} \\
+\midrule
+Front-end: ATtiny412, INA333, passivi di precisione, PCB & \num{3.02} \\
+Nodo: PIC18F26Q84 su zoccolo, MCP2562, decoupling & \num{4.05} \\
+Alimentazione e protezioni: regolatore, TVS, PTC, filtro & \num{1.35} \\
+Connettori stagni e cavo schermato (\SI{3}{\metre}) & \num{3.40} \\
+Custodia, potting, staffa di fissaggio & \num{2.40} \\
+\midrule
+\textbf{Materiale per ramo} & \num{14.22} \\
+Montaggio, saldatura e collaudo (\SI{10}{\minute}) & \num{5.00} \\
+\midrule
+\textbf{Totale per ramo} & \num{19.22} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La voce più pesante non è il microcontrollore ma il cablaggio e la custodia:
+il 41\,\% del costo materiale è meccanica e connettoristica. È una costante di
+questo tipo di applicazione e sposta l'attenzione del progetto dal silicio
+all'integrazione.
+
+\subsection{Costo di sistema in funzione di N}
+
+I totali per 3, 4, 6 e 8 vomeri sono in Tabella~\ref{tab:costi-sistema}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Costo complessivo del sistema per diverse configurazioni.}
+\label{tab:costi-sistema}
+\begin{tabular}{@{}c r r r r r@{}}
+\toprule
+\textbf{Vomeri} & \textbf{Rami [\texteuro]} & \textbf{Stazione [\texteuro]} &
+\textbf{Subtotale} & \textbf{Imprevisti (10\,\%)} & \textbf{Totale} \\
+\midrule
+3 & \num{57.66} & \num{130.00} & \num{187.66} & \num{18.77} & \num{206.43} \\
+4 & \num{76.88} & \num{130.00} & \num{206.88} & \num{20.69} & \num{227.57} \\
+6 & \num{115.32} & \num{130.00} & \num{245.32} & \num{24.53} & \num{269.85} \\
+8 & \num{153.76} & \num{130.00} & \num{283.76} & \num{28.38} & \num{312.14} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La stazione centrale è stimata in \num{130}\,\texteuro: scheda con due interfacce
+CAN, contenitore, connettoristica e tre ore di lavoro. Il suo costo è fisso e
+si ripartisce sui vomeri: da \num{43}\,\texteuro per vomere con tre corpi a
+\num{16}\,\texteuro con otto. È la ragione per cui il sistema conviene sulle
+macchine grandi, e per cui la stazione va progettata una volta sola, bene.
+
+\subsection{Leve di riduzione}
+
+\begin{itemize}
+\item Il cablaggio si riduce accorciando la derivazione e integrando il
+      connettore nel coperchio: circa \num{1.2}\,\texteuro per ramo.
+\item La custodia si elimina solo con il potting diretto sulla scheda, con
+      conseguente perdita di sostituibilità: non è una leva accettabile,
+      perché contraddice R-08.
+\item Il passaggio a \num{1000} pezzi riduce i componenti del
+      \SI{20}{\percent} e la manodopera del \SI{30}{\percent}, per un totale
+      di ramo intorno a \num{15}\,\texteuro.
+\item Il front-end su ATtiny814 non costa di più del 412 (circa
+      \num{0.15}\,\texteuro) e va preferito quando serve margine di firmware.
+\end{itemize}
+
+% =============================================================================
+\section{Piano di verifica e criteri di accettazione}
+% =============================================================================
+
+\subsection{Prove funzionali}
+
+\begin{enumerate}
+\item \textbf{Enumerazione.} Accensione a freddo: tutti i nodi devono comparire
+      sulla stazione entro \SI{1}{\second}, con identità coerente con la
+      posizione fisica.
+\item \textbf{Accuratezza e ripetibilità.} Tre cicli di carico e scarico con
+      cella di riferimento: scarto in salita e discesa entro
+      \num{10}\,\ustrain, isteresi entro \num{5}\,\ustrain.
+\item \textbf{Risposta al gradino.} Applicazione di un carico noto in
+      \SI{20}{\milli\second}: il valore medio deve raggiungere il \SI{90}{\percent}
+      del valore finale entro \SI{15}{\milli\second}, il canale di picco deve
+      rilevare l'evento entro \SI{2}{\milli\second}.
+\item \textbf{Cadenza.} Cento cicli consecutivi: intervallo tra trame CAN
+      misurato all'analizzatore entro \SI{10}{\milli\second} $\pm$ \SI{1}{\milli\second}.
+\item \textbf{Carico di bus.} Tutti i nodi attivi con $N=12$: occupazione
+      inferiore al \SI{40}{\percent}, nessuna trama persa in dieci minuti.
+\end{enumerate}
+
+\subsection{Prove di guasto e fault injection}
+
+Le prove e i criteri di accettazione sono in Tabella~\ref{tab:verifica}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Prove di iniezione del guasto e criteri di accettazione.}
+\label{tab:verifica}
+\begin{tabular}{@{}l p{4.0cm} p{5.6cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Stimolo} & \textbf{Criterio di accettazione} \\
+\midrule
+F-01 & UART del ramo $x$ disconnessa &
+     ramo dichiarato \texttt{STALE} entro \SI{30}{\milli\second},
+     \texttt{FAILED} entro \SI{1}{\second}; gli altri rami invariati \\
+F-02 & front-end bloccato con clock fermo &
+     stesso esito di F-01, con causa distinta nella diagnostica \\
+F-03 & inversione di un bit in una trama UART &
+     trama scartata dal CRC, nessun valore errato pubblicato, contatore
+     incrementato \\
+F-04 & corto sul ponte estensimetrico &
+     saturazione riconosciuta come guasto del ponte, non come carico elevato \\
+F-05 & corto CAN\_H verso massa sul nodo $x$ &
+     nodo in bus-off entro \SI{20}{\milli\second}, rientro dopo il backoff,
+     nessuna trama degli altri rami persa \\
+F-06 & nodo forzato a trasmettere a raffica &
+     rate limit applicato, occupazione del bus inferiore al \SI{60}{\percent},
+     nessun bus-off indotto negli altri nodi \\
+F-07 & alimentazione di un ramo interrotta &
+     guasto localizzato al connettore, nessuna perturbazione sul bus \\
+F-08 & rimozione della terminazione a un estremo &
+     comunicazione mantenuta con errori contati; la stazione segnala la
+     condizione \\
+F-09 & nodo con EEPROM di taratura corrotta &
+     CRC dei coefficienti non valido, nodo in \texttt{FAILED}, nessuna misura
+     pubblicata \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ogni prova si esegue tre volte, con sistema freddo, caldo e in vibrazione: la
+ripetibilità dell'esito conta quanto l'esito.
+
+\subsection{Prove ambientali e di durata}
+
+Ciclo termico da \SI{-20}{\celsius} a \SI{85}{\celsius} con dieci cicli e
+verifica delle prestazioni a ogni estremo; prova di nebbia salina sul
+connettore e sulla custodia secondo il livello concordato con il costruttore;
+vibrazione sinusoidale e casuale secondo il profilo dell'implemento; prova di
+durata di cento ore a \SI{85}{\celsius} con misura ogni ora, per stimare la
+deriva di zero nel tempo.
+
+\subsection{Criteri di accettazione complessivi}
+
+Il sistema è accettato se, contemporaneamente:
+
+\begin{itemize}
+\item nessuna configurazione di guasto singolo produce la perdita di più di un
+      ramo (R-02);
+\item l'incertezza misurata su tre esemplari resta entro \num{10}\,\ustrain\
+      dopo la compensazione termica (R-06);
+\item la sostituzione di un ramo completo richiede meno di \SI{15}{\minute} e
+      la sola tara a vuoto (R-08);
+\item nessuna prova EMC produce reset, bus-off o superamento della soglia di
+      errore di misura;
+\item il costo di sistema resta entro il \SI{20}{\percent} della stima
+      parametrica.
+\end{itemize}
+
+% =============================================================================
+\section{Conclusioni}
+% =============================================================================
+
+Lo studio conferma la fattibilità architetturale del sistema e ne fissa i
+punti che non ammettono alternative.
+
+\begin{itemize}
+\item La separazione tra misura, trasferimento e pubblicazione regge: il
+      protocollo CAN con identificatori contigui serializza i rami in modo
+      deterministico, con un ritardo massimo di \SI{2.51}{\milli\second} su
+      dodici nodi e senza ritrasmissioni.
+\item Il contenimento dei guasti non dipende dal software applicativo ma da tre
+      scelte strutturali: un ramo per vomere, rientro da bus-off controllato con
+      latch dopo cinque tentativi, transceiver con protezione da dominante
+      permanente.
+\item Il firmware è piccolo per costruzione: la complessità è stata spostata
+      dove è verificabile (macchine a stati esplicite, CRC su ogni trama,
+      nessun valore vecchio spacciato per fresco).
+\item La distribuzione a \SI{12}{\volt} con regolazione locale non si giustifica
+      con la caduta di tensione, che è trascurabile, ma con la topologia dei
+      guasti e con la disponibilità di margine per carichi futuri.
+\item Il costo di \num{19}\,\texteuro per ramo è dominato da cablaggio, custodia e
+      montaggio: le economie future stanno nell'integrazione meccanica, non
+      nell'elettronica.
+\end{itemize}
+
+\paragraph{Rischi residui.} Tre punti restano da verificare con un prototipo
+strumentato, e sono i soli che possono modificare l'architettura: la stabilità
+della deriva di zero del ponte sul montante reale, la durata del connettore in
+ambiente polveroso, e l'effettiva tolleranza dell'oscillatore interno del
+front-end sulla UART a \SI{38.4}{\kilo\bit\per\second} su tutto il range
+termico. Nessuno dei tre mette in discussione la topologia; tutti e tre
+richiedono una prova di banco prima della progettazione definitiva.
+
+% =============================================================================
+% DOCUMENTI DI RIFERIMENTO E SITOGRAFIA
+% Voci verificate in fase di revisione: gli standard sono citati per numero e
+% anno di edizione, i datasheet per codice documento, revisione e URL del
+% costruttore. Nessun link generico o non verificato.
+% =============================================================================
+\section*{Documenti di riferimento e sitografia}
+\addcontentsline{toc}{section}{Documenti di riferimento e sitografia}
+
+% Giustificazione tollerante: gli URL del costruttore sono lunghi e non
+% spezzabili ovunque; senza questo, la sitografia produce righe troppo piene.
+\begin{sloppypar}
+
+\paragraph{Norme tecniche.} Numero, titolo ed edizione sono stati verificati
+sulla scheda di catalogo ISO e IEC; il testo integrale è a pagamento e non è
+stato consultato. Le edizioni riportate sono quelle in vigore a dicembre 2026:
+quattro delle norme citate nelle revisioni precedenti di questo documento sono
+state ritirate e sostituite, e la sostituzione è già recepita qui sotto.
+
+\begin{itemize}
+\item ISO 11898-1:2024, \emph{Road vehicles --- Controller area network (CAN) ---
+      Part 1: Data link layer and physical coding sublayer}. Sostituisce la
+      ISO 11898-1:2015. Arbitraggio bit a bit, contatori TEC/REC, stati
+      error passive e bus-off.
+\item ISO 11898-2:2026, \emph{Road vehicles --- Controller area network (CAN) ---
+      Part 2: High-speed physical medium attachment (PMA) sublayer}. Sostituisce
+      la ISO 11898-2:2016 (a sua volta sostituita dalla edizione 2024). Livello
+      fisico del transceiver: livelli differenziali, terminazione, tempi di
+      propagazione.
+\item ISO 16750-2:2023, \emph{Road vehicles --- Environmental conditions and
+      testing for electrical and electronic equipment --- Part 2: Electrical
+      loads}. Sostituisce la edizione 2012. Load dump, inversione di polarità,
+      cadute e sovratensioni di alimentazione.
+\item ISO 7637-2:2011, \emph{Road vehicles --- Electrical disturbances from
+      conduction and coupling --- Part 2: Electrical transient conduction along
+      supply lines only}. Impulsi 1, 2a, 3a, 3b. Edizione ancora in vigore; è in
+      preparazione un emendamento.
+\item ISO 11452-2:2019, \emph{Road vehicles --- Component test methods for
+      electrical disturbances from narrowband radiated electromagnetic energy ---
+      Part 2: Absorber-lined shielded enclosure}. Immunità irradiata.
+\item ISO 11452-4:2020, \emph{Road vehicles --- Component test methods for
+      electrical disturbances from narrowband radiated electromagnetic energy ---
+      Part 4: Harness excitation methods}. Prova BCI.
+\item ISO 10605:2023, \emph{Road vehicles --- Test methods for electrical
+      disturbances from electrostatic discharge}. Sostituisce la edizione 2008.
+\item CISPR 25:2021, \emph{Vehicles, boats and internal combustion engines ---
+      Radio disturbance characteristics --- Limits and methods of measurement
+      for the protection of on-board receivers}. Edizione 5.0. Limiti di
+      emissione.
+\end{itemize}
+
+\paragraph{Edizioni in vigore e qualifica dei componenti.} I transceiver CAN e i
+circuiti di protezione in commercio sono qualificati dal costruttore secondo
+l'edizione della norma vigente al momento della qualifica, non secondo quella
+corrente: il datasheet del MCP2562 è del 2014. La conformità del nodo va quindi
+dimostrata sulle edizioni qui citate, con il piano di prova EMC di Tabella~\ref{tab:emc}, e non
+dedotta dalla scheda tecnica del componente.
+
+\paragraph{Datasheet dei componenti.} Codice documento, revisione e URL del
+costruttore; le cifre citate nel testo sono state confrontate con queste
+edizioni.
+
+\begin{itemize}
+\item Microchip Technology, \emph{PIC18F26/46/56Q84 --- 28/40/44/48-Pin,
+      Low-Power, High-Performance Microcontroller with XLP Technology},
+      DS40002259C, rev.~C, 2022. Memoria: \SI{64}{\kilo\byte} di flash,
+      \SI{8192}{\byte} di SRAM, \SI{1024}{\byte} di EEPROM; due UART; CAN FD;
+      ADCC a 12 bit.\\
+      {\footnotesize\url{https://ww1.microchip.com/downloads/en/DeviceDoc/PIC18F26-46-56Q84-Data-Sheet-40002259C.pdf}}
+\item Microchip Technology, \emph{ATtiny212/412 --- tinyAVR 1-series},
+      DS40001911B, rev.~B. Flash 2/4 kB (212/412), SRAM 128/256 B, USART con
+      baud frazionario, ADC a 10 bit e \num{115} kSPS, CRCSCAN.\\
+      {\footnotesize\url{https://ww1.microchip.com/downloads/en/DeviceDoc/ATtiny212-412-DataSheet-DS40001911B.pdf}}
+\item Microchip Technology, \emph{MCP2561/2 --- High-Speed CAN Transceiver},
+      DS20005167C, rev.~C, 2014. \SI{1}{\mega\bit\per\second}, ISO 11898-2 e
+      ISO 11898-5, pin VIO da \SI{1.8}{\volt} a \SI{5.5}{\volt}, standby \SI{5}{\micro\ampere},
+      rilevazione di dominante permanente su TXD e sul bus.\\
+      {\footnotesize\url{https://ww1.microchip.com/downloads/en/DeviceDoc/20005167C.pdf}}
+\item Texas Instruments, \emph{INA333 --- Micro-Power (50~\textmu A),
+      Zero-Drift, Rail-to-Rail Out Instrumentation Amplifier}, SBOS445C, rev.~C,
+      dicembre 2015. Offset \SI{25}{\micro\volt} massimo a $G\ge 100$, deriva
+      \SI{0.1}{\micro\volt\per\celsius}, CMRR \SI{100}{\deci\bel} minimo,
+      alimentazione da \SI{1.8}{\volt} a \SI{5.5}{\volt},
+      $G = 1 + 100\,\si{\kilo\ohm}/R_G$.\\
+      {\footnotesize\url{https://www.ti.com/lit/ds/symlink/ina333.pdf}}
+\end{itemize}
+
+\paragraph{Nota sulle verifiche.} I valori di memoria, conteggio delle UART,
+classe di ADC, range termico e disponibilità del package SPDIP-28 sono stati
+ricontrollati sul datasheet Microchip in fase di revisione C. Le cifre di
+consumo del \nodo\ e del \frontend\ restano stime di progetto da confermare a
+banco: i datasheet danno correnti tipiche in condizioni dichiarate, non il
+consumo medio del nodo in esercizio.
+\end{sloppypar}
+
+\end{document}
