@@ -496,13 +496,13 @@ dispositivo: alimentazione a \SI{5}{\volt}, controller CAN integrato, UART
 hardware multiple e temperatura estesa.
 
 \begin{itemize}
-\item \SI{2.3}{\volt} \dots\ \SI{5.5}{\volt} nativi: nessun traslatore di livello
+\item \SI{1.8}{\volt} \dots\ \SI{5.5}{\volt} nativi: nessun traslatore di livello
       verso il front-end, il transceiver e i segnali di campo. Ogni traslatore
       eliminato è un componente e un modo di guasto in meno.
 \item CAN FD integrato: nessun MCP2515, nessun bus SPI esposto, nessuna latenza
       aggiuntiva tra misura e trama. Il modulo resta compatibile CAN 2.0B, che è
       il protocollo di campo.
-\item Due UART hardware: una per il ramo, una per la porta di servizio. La
+\item Cinque UART hardware: una per il ramo, una per la porta di servizio, le altre libere. La
       diagnostica non condivide il canale con la misura.
 \item \SI{125}{\celsius} massimi: \SI{40}{\kelvin} di margine sulla temperatura
       assunta al montante, senza derating del clock.
@@ -534,14 +534,14 @@ tre architetture è in Tabella~\ref{tab:nodo}.
 \midrule
 Nucleo & PIC18 a 8 bit, \SI{64}{\mega\hertz} & Cortex-M0+, \SI{64}{\mega\hertz} &
 AVR a 8 bit, \SI{20}{\mega\hertz} \\
-Alimentazione & \SI{2.3}{\volt} \dots\ \SI{5.5}{\volt} &
+Alimentazione & \SI{1.8}{\volt} \dots\ \SI{5.5}{\volt} &
 \SI{1.7}{\volt} \dots\ \SI{3.6}{\volt} &
 \SI{2.7}{\volt} \dots\ \SI{5.5}{\volt} \\
 Livello logico & nativo \SI{5}{\volt} & \SI{3.3}{\volt}, richiede traslatori &
 nativo \SI{5}{\volt} \\
 Controller CAN & CAN FD integrato & FDCAN integrato &
 assente: MCP2515 esterno su SPI \\
-UART hardware & 2 & 6 o più & 2 \\
+UART hardware & 5 & 6 o più & 2 \\
 Flash / RAM & \SI{64}{\kilo\byte} / \SI{8}{\kilo\byte} &
 \SI{512}{\kilo\byte} / \SI{144}{\kilo\byte} &
 \SI{32}{\kilo\byte} / \SI{2}{\kilo\byte} \\
