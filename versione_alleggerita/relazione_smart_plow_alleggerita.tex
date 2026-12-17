@@ -1,10 +1,6 @@
 % =============================================================================
-%  SMART PLOW -- versione sintetica della relazione di studio di fattibilità
+%  SMART PLOW -- relazione di studio di fattibilità
 %  ./versione_alleggerita/relazione_smart_plow_alleggerita.tex
-%
-%  Ricavata da ./versione_pesante/relazione_smart_plow_completa.tex:
-%  stessa architettura e stessi numeri, senza apparato normativo, senza le
-%  tabelle di dettaglio del firmware e senza il piano di collaudo esteso.
 %
 %  Compilazione: manuale da VS Code (pdflatex, due passate per indice e ref).
 %  Nessun percorso assoluto, nessuna dipendenza da file esterni al progetto.
@@ -46,7 +42,7 @@
   citecolor  = black,
   urlcolor   = black,
   pdfencoding = auto,
-  pdftitle   = {Smart Plow - Studio di fattibilità, versione sintetica},
+  pdftitle   = {Smart Plow - Studio di fattibilità},
   pdfauthor  = {Sensori Innovativi}
 }
 
@@ -66,7 +62,7 @@
 \begin{center}
   {\LARGE\bfseries Sistema estensimetrico distribuito\\[1mm]
    per aratro ``Smart Plow''}\\[4mm]
-  {\large Studio di fattibilità --- versione sintetica}\\[2mm]
+  {\large Studio di fattibilità}\\[2mm]
   {\large Architettura, componenti, protocollo e costi}
 \end{center}
 
@@ -77,7 +73,6 @@
 \noindent
 \begin{tabular}{@{}ll@{}}
   \textbf{Documento}      & Relazione tecnica, sintesi dello studio di fattibilità \\
-  \textbf{Versione}       & Sintetica; la relazione completa è in \texttt{versione\_pesante/} \\
   \textbf{Revisione}      & A \\
   \textbf{Data}           & \today \\
   \textbf{Redazione}      & Gruppo di progetto Sensori Innovativi \\
@@ -87,22 +82,92 @@
 \noindent\rule{\textwidth}{0.4pt}
 
 \vspace{4mm}
-{\small
-\noindent Documento di lettura rapida. Riporta le decisioni e i numeri che le
-sostengono; l'apparato normativo, le tabelle di dettaglio del firmware e il
-piano di collaudo esteso restano nella versione completa.\par}
-
 \tableofcontents
 \newpage
+
+% =============================================================================
+\section{Introduzione: perché un sistema di sensori innovativi}
+% =============================================================================
+
+\subsection{Il problema}
+
+L'aratura è una delle lavorazioni più onerose per trattore e carburante, e lo
+sforzo richiesto non è costante: cambia con la natura e l'umidità del terreno,
+con la profondità di lavoro, con l'usura dei vomeri e con la presenza di
+ostacoli (sassi, radici). Nella pratica corrente il carico è noto, quando lo è,
+in forma \emph{aggregata}: un valore complessivo di trazione, oppure una stima
+indiretta da consumo e slittamento. Il singolo corpo aratore resta una scatola
+nera: non si sa quale vomere lavora di più, quale ha urtato un ostacolo, quale è
+consumato o regolato male.
+
+\subsection{L'oggetto smart}
+
+L'oggetto proposto è un aratro ``smart'': ogni vomere diventa un punto di
+misura, con un proprio ramo che trasforma la deformazione del montante in un
+dato digitale validato, e lo pubblica su un bus condiviso verso una stazione
+centrale. L'attrezzo smette di essere solo una parte meccanica e diventa un
+nodo di una rete di misura, capace di dire come sta lavorando.
+
+\subsection{Perché rientra nei sensori innovativi}
+
+Il principio fisico, l'estensimetro a resistenza, è classico; l'innovazione è
+nel \emph{sistema} che lo circonda. Quattro caratteristiche lo collocano tra i
+sensori innovativi (o intelligenti) piuttosto che tra i trasduttori
+tradizionali.
+
+\begin{itemize}
+\item \textbf{Intelligenza locale.} Trasduzione, condizionamento,
+      conversione, media, controllo di integrità (CRC) e compensazione termica
+      stanno nello stesso ramo, a pochi centimetri dal montante. Verso il resto
+      del sistema esce un dato già validato, non un segnale analogico da
+      interpretare.
+\item \textbf{Misura distribuita.} Un punto di misura per vomere invece di un
+      unico valore aggregato: si vede la distribuzione del carico lungo la
+      linea dei corpi e si localizzano urti e sovraccarichi.
+\item \textbf{Autodiagnosi e isolamento dei guasti.} Il ramo sa dichiarare
+      che il proprio dato non è valido, e non lo spaccia per buono; un guasto
+      costa un ramo su $N$ e non l'intero sistema.
+\item \textbf{Integrazione in rete.} I dati viaggiano su bus CAN verso una
+      stazione centrale, con un'interfaccia verso la ECU del trattore: sono
+      la base per regolazione, agricoltura di precisione e manutenzione
+      predittiva (usura, urti, regolazione dei corpi).
+\end{itemize}
+
+Il confronto con l'approccio tradizionale è riassunto in
+Tabella~\ref{tab:innovazione}. Il confronto è qualitativo: lo studio non
+dispone di misure comparative.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Misura aggregata tradizionale e sistema distribuito proposto.}
+\label{tab:innovazione}
+\begin{tabular}{@{}p{3.2cm} p{5.9cm} p{5.9cm}@{}}
+\toprule
+\textbf{Aspetto} & \textbf{Misura aggregata} & \textbf{Smart Plow} \\
+\midrule
+Grandezza & carico complessivo sull'attrezzo & carico di ogni vomere \\
+Risoluzione spaziale & nessuna & un punto per corpo aratore \\
+Eventi localizzati & non distinguibili & urti e sovraccarichi per vomere \\
+Segnale in uscita & analogico o aggregato & trama digitale con CRC e stato \\
+Diagnostica & assente o esterna & integrata, con dato dichiarato non valido \\
+Guasto & perdita della misura complessiva & perdita di un ramo su $N$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 % =============================================================================
 \section{Scopo e perimetro}
 % =============================================================================
 
 Lo studio definisce l'architettura di un sistema di misura distribuito per un
-aratro a $N$ vomeri: un ponte estensimetrico sul montante di ogni vomere, un
-front-end locale che lo condiziona, un nodo di campo che pubblica la misura su
-bus CAN e una stazione centrale che raccoglie i dati.
+aratro a $N$ vomeri ($N$ da 4 a 12): un ponte estensimetrico sul montante di
+ogni vomere, un front-end locale che lo condiziona, un nodo di campo che
+pubblica la misura su bus CAN e una stazione centrale che raccoglie i dati. Lo
+scopo non è la misura metrologica assoluta della deformazione, ma la
+ripetibilità della lettura per ramo, la reattività ai transitori e
+l'isolamento dei guasti; è quindi ammessa un'incertezza dell'ordine dell'uno per
+cento del fondo scala, purché stabile e confrontabile tra rami.
 
 È uno studio di fattibilità architetturale. Nessun prototipo è stato costruito e
 nessuna prova è stata eseguita: le valutazioni sono analitiche e si appoggiano ai
@@ -110,21 +175,17 @@ datasheet dei componenti elencati in fondo.
 
 Il perimetro si chiude alla stazione centrale. Il collegamento tra la stazione e
 la ECU del trattore è un'interfaccia di confine: si dichiara cosa si scambia,
-non si progetta.
+non si progetta. Restano fuori anche il modello agronomico, l'attuazione
+(regolazione di profondità e angolo) e l'integrazione meccanica sul telaio.
 
-Il sistema deve soddisfare cinque vincoli, che ricorrono in tutto il documento:
-
-\begin{itemize}
-\item misura nuova per ogni ramo ogni \SI{10}{\milli\second};
-\item risoluzione utile non peggiore di \num{10}\,\ustrain\ su
-      $\pm$\num{2000}\,\ustrain;
-\item guasto di un ramo dichiarato alla stazione entro \SI{1}{\second}, senza
-      effetti sugli altri rami;
-\item alimentazione dalla rete di bordo a \SI{12}{\volt}, con protezione da
-      transienti e inversione di polarità;
-\item sostituzione di un ramo in campo in meno di \SI{15}{\minute}, senza
-      dissaldare componenti.
-\end{itemize}
+Le ipotesi di lavoro sono: eccitazione del ponte a \SI{5}{\volt},
+ratio-metrica con l'ADC; estensimetri da \SI{350}{\ohm} con $GF=\num{2.05}$;
+deformazione nominale \num{1000}\,\ustrain\ e fondo scala
+$\pm$\num{2000}\,\ustrain; temperatura ambiente al montante da
+\SI{-20}{\celsius} a \SI{85}{\celsius}. Gli obiettivi da dimostrare, ripresi
+nelle sezioni seguenti, sono: una misura nuova per ramo ogni
+\SI{10}{\milli\second}, una risoluzione utile di \num{10}\,\ustrain\ e un guasto di ramo dichiarato entro
+\SI{1}{\second} senza effetti sugli altri.
 
 % =============================================================================
 \section{Architettura}
@@ -230,8 +291,9 @@ Il guasto di un ramo si ferma al ramo, per tre ragioni indipendenti.
       UART appartengono a un solo vomere: un ponte aperto o un front-end inerte
       non toccano gli altri rami.
 \item \textbf{Il nodo è l'unico punto di accesso al bus.} Il transceiver è
-      dedicato; se tiene il bus dominante, il controllore porta il nodo in
-      bus-off e lo disconnette, e il resto della rete continua a comunicare.
+      dedicato e ha la protezione da dominante permanente; il controllore CAN,
+      in caso di errori ripetuti, porta il nodo in bus-off e lo disconnette, e
+      il resto della rete continua a comunicare.
 \item \textbf{Il dato non valido non viene pubblicato.} Se la trama UART non
       supera il CRC, il nodo non aggiorna la misura e marca il ramo come non
       valido. La stazione distingue un valore vecchio da un valore assente.
@@ -239,12 +301,50 @@ Il guasto di un ramo si ferma al ramo, per tre ragioni indipendenti.
 
 La sostituibilità segue la stessa logica: condizionamento e front-end stanno su
 una scheda separata, collegata al nodo con un connettore. Si sostituisce il
-modulo, non il chip, quindi il package del microcontrollore non è un vincolo di
-manutenzione.
+modulo, non il chip, senza dissaldare componenti e con l'obiettivo di meno di
+\SI{15}{\minute} per ramo; i coefficienti di taratura viaggiano con il modulo,
+quindi il package del microcontrollore non è un vincolo di manutenzione.
 
 % =============================================================================
 \section{Condizionamento del segnale}
 % =============================================================================
+
+\subsection{Il trasduttore: estensimetri sul montante}
+
+Il montante (\emph{shank}) regge il vomere e lavora a flessione: la faccia
+rivolta verso la direzione di avanzamento è tesa, quella opposta compressa. È il
+punto in cui la deformazione è proporzionale al carico sul corpo aratore, ed è
+lì che si applica il trasduttore.
+
+\begin{itemize}
+\item \textbf{Componente.} Due estensimetri a griglia metallica da
+      \SI{350}{\ohm}, con $GF=\num{2.05}$, scelti con lo stesso lotto e lo
+      stesso coefficiente di auto-compensazione termica per l'acciaio del
+      montante, in modo da ridurre la deriva di zero.
+\item \textbf{Posizione e orientamento.} Una griglia per faccia, sulle due
+      facce opposte del montante, allineate all'asse longitudinale e a pari
+      distanza dall'asse neutro; nella zona di maggiore flessione ma lontano da
+      saldature, fori e variazioni di sezione, che alterano il campo di
+      deformazione.
+\item \textbf{Cablaggio elettrico.} Le due griglie formano un mezzo ponte, con
+      due resistenze fisse da \SI{350}{\ohm} sulla scheda del front-end a
+      completare il ponte. Il cavo schermato porta eccitazione e segnale
+      differenziale al front-end, collocato nella custodia vicino al montante.
+\item \textbf{Installazione.} Sgrassaggio e abrasione della superficie,
+      incollaggio con adesivo dedicato e polimerizzazione secondo la scheda del
+      produttore, poi protezione con rivestimento e potting contro polvere,
+      umidità e urti del terreno. L'incollaggio è la fase più sensibile: ne
+      dipendono ripetibilità e deriva nel tempo.
+\item \textbf{Verifica del campo elastico.} Per un acciaio con modulo elastico
+      $E\approx\SI{210}{\giga\pascal}$, \num{1000}\,\ustrain\ corrispondono a
+      circa \SI{210}{\mega\pascal} e il fondo scala di \num{2000}\,\ustrain\ a
+      circa \SI{420}{\mega\pascal}: occorre controllare con il costruttore che
+      il montante resti in campo elastico, e quindi che la misura sia
+      ripetibile, anche sotto urto.
+\end{itemize}
+
+Resta da confermare su un montante reale la stabilità dell'incollaggio e della
+deriva di zero, che è la voce più incerta del bilancio di misura.
 
 \subsection{Il segnale in gioco}
 
@@ -256,7 +356,7 @@ Con fattore estensimetrico $GF=\num{2.05}$ e deformazione nominale
 cioè \SI{0.72}{\ohm} su una griglia da \SI{350}{\ohm}. Con eccitazione di
 \SI{5}{\volt}, un mezzo ponte con due griglie sollecitate in modo opposto
 fornisce \SI{5.13}{\milli\volt} alla deformazione nominale. Il segnale utile è
-una frazione di millesimo dell'alimentazione: è questo il vincolo che decide il
+dell'ordine del millesimo dell'alimentazione: è questo il vincolo che decide il
 resto della catena.
 
 \subsection{Partitore resistivo e ponte di Wheatstone}
@@ -323,16 +423,16 @@ differenziale a guadagno 100 su segnale piccolo \\
 
 \paragraph{Scelta.} Mezzo ponte con amplificatore INA333, guadagno
 $G=1+100\,\si{\kilo\ohm}/R_G=\num{100}$ con $R_G=\SI{1.01}{\kilo\ohm}$, filtro
-anti-alias a due poli a \SI{1}{\kilo\hertz}, ADC a 10 bit. Il ponte non è
-preferito: è l'unica topologia che misura la componente statica del carico senza
+anti-alias a due poli a \SI{1}{\kilo\hertz}, ADC a 10 bit. Il ponte è
+preferito perché è l'unica topologia che misura la componente statica del carico senza
 sottrarre un offset paragonabile al segnale.
 
 \subsection{Bilancio di misura}
 
 Il ponte fornisce \SI{5.13}{\milli\volt}, l'amplificatore li porta a
 \SI{0.51}{\volt}. Un passo di conversione a 10 bit su \SI{5}{\volt} vale
-\num{4.88} mV, cioè \num{9.5}\,\ustrain; accumulando 16 campioni per blocco il
-rumore bianco si riduce di quattro e la risoluzione utile scende a
+\num{4.88} mV, cioè \num{9.5}\,\ustrain; accumulando 16 campioni per blocco, e con rumore sufficiente a fare da
+dither naturale, il rumore di quantizzazione si riduce di quattro e la risoluzione utile scende a
 \num{2.4}\,\ustrain, con margine sul requisito di \num{10}\,\ustrain.
 
 Il margine però non è tutto elettronico. La deriva di zero del ponte vale circa
@@ -354,8 +454,8 @@ di memoria e i \SI{5}{\volt} nativi.
 
 L'ATtiny85, che sarebbe la scelta ovvia per costo e notorietà, non ha USART: la
 UART va emulata in software, con occupazione della CPU e tolleranza di clock
-ridotta. Non ha CRC hardware, quindi non può dichiararsi inaffidabile se la
-propria memoria si è corrotta. L'ADC arriva a \num{15} kSPS contro \num{115}. La
+ridotta. Non ha CRC hardware, quindi non può verificare l'integrità della propria
+memoria e dichiararsi inaffidabile se questa si è corrotta. L'ADC arriva a \num{15} kSPS contro \num{115}. La
 serie 1 costa pochi centesimi in più e toglie tre problemi. Il confronto è in
 Tabella~\ref{tab:frontend}.
 
@@ -384,9 +484,10 @@ DIP-8 o SOIC-8 \\
 \end{table}
 
 La scelta è ATtiny412 nella variante a 8 pin; ATtiny814 quando serve margine di
-memoria o si vuole tenere aperta la migrazione al package a 14 pin della serie 2,
-che offre un ADC a 12 bit differenziale con PGA. Il firmware è lo stesso: cambia
-solo la memoria disponibile.
+memoria (\SI{8}{\kilo\byte} di flash e \SI{512}{\byte} di RAM), con package a 14
+pin. Una migrazione futura alla serie 2 (per esempio ATtiny824, stesso package)
+offrirebbe un ADC a 12 bit differenziale con PGA. Il firmware è lo stesso:
+cambia solo la memoria disponibile.
 
 \subsection{Nodo di campo: PIC18F26Q84}
 
@@ -395,13 +496,13 @@ dispositivo: alimentazione a \SI{5}{\volt}, controller CAN integrato, UART
 hardware multiple e temperatura estesa.
 
 \begin{itemize}
-\item \SI{2.3}{\volt} \dots\ \SI{5.5}{\volt} nativi: nessun traslatore di livello
+\item \SI{1.8}{\volt} \dots\ \SI{5.5}{\volt} nativi: nessun traslatore di livello
       verso il front-end, il transceiver e i segnali di campo. Ogni traslatore
       eliminato è un componente e un modo di guasto in meno.
 \item CAN FD integrato: nessun MCP2515, nessun bus SPI esposto, nessuna latenza
       aggiuntiva tra misura e trama. Il modulo resta compatibile CAN 2.0B, che è
       il protocollo di campo.
-\item Due UART hardware: una per il ramo, una per la porta di servizio. La
+\item Cinque UART hardware: una per il ramo, una per la porta di servizio, le altre libere. La
       diagnostica non condivide il canale con la misura.
 \item \SI{125}{\celsius} massimi: \SI{40}{\kelvin} di margine sulla temperatura
       assunta al montante, senza derating del clock.
@@ -433,14 +534,14 @@ tre architetture è in Tabella~\ref{tab:nodo}.
 \midrule
 Nucleo & PIC18 a 8 bit, \SI{64}{\mega\hertz} & Cortex-M0+, \SI{64}{\mega\hertz} &
 AVR a 8 bit, \SI{20}{\mega\hertz} \\
-Alimentazione & \SI{2.3}{\volt} \dots\ \SI{5.5}{\volt} &
+Alimentazione & \SI{1.8}{\volt} \dots\ \SI{5.5}{\volt} &
 \SI{1.7}{\volt} \dots\ \SI{3.6}{\volt} &
 \SI{2.7}{\volt} \dots\ \SI{5.5}{\volt} \\
 Livello logico & nativo \SI{5}{\volt} & \SI{3.3}{\volt}, richiede traslatori &
 nativo \SI{5}{\volt} \\
 Controller CAN & CAN FD integrato & FDCAN integrato &
 assente: MCP2515 esterno su SPI \\
-UART hardware & 2 & 3 & 2 \\
+UART hardware & 5 & 6 o più & 2 \\
 Flash / RAM & \SI{64}{\kilo\byte} / \SI{8}{\kilo\byte} &
 \SI{512}{\kilo\byte} / \SI{144}{\kilo\byte} &
 \SI{32}{\kilo\byte} / \SI{2}{\kilo\byte} \\
@@ -588,9 +689,11 @@ il ramo non ha tempi morti e la cadenza resta di \SI{10}{\milli\second}.}
 \label{fig:ciclo}
 \end{figure}
 
-Con $N=12$ il carico è di 111 bit ogni \SI{10}{\milli\second} per ramo, cioè
+Con $N=12$, contando per ogni trama di misura 111 bit (senza bit di
+stuffing), il carico è di 111 bit ogni \SI{10}{\milli\second} per ramo, cioè
 \SI{11.1}{\kilo\bit\per\second} ciascuno e \SI{133}{\kilo\bit\per\second}
-complessivi, circa il \SI{27}{\percent} della capacità del bus. Il margine è
+complessivi, circa il \SI{27}{\percent} della capacità del bus (circa il
+\SI{32}{\percent} nel caso peggiore di stuffing). Il margine è
 ampio e non richiede di allungare il periodo di pubblicazione.
 
 \subsection{Errori, bus-off e timeout}
@@ -613,7 +716,9 @@ diverse.
       di dichiarazione entro \SI{1}{\second}.
 \item \textbf{Nodo assente.} Tre heartbeat mancati, cioè \SI{3}{\second},
       dichiarano il nodo fuori servizio. Distingue un nodo vivo ma senza misura
-      da un nodo spento o scollegato.
+      da un nodo spento o scollegato. Questa dichiarazione è più lenta
+      dell'obiettivo di \SI{1}{\second}, che vale per i guasti di misura: è un
+      limite noto, riducibile accorciando il periodo dell'heartbeat.
 \end{itemize}
 
 In entrambi i casi la stazione continua a ricevere dagli altri rami: la perdita è
@@ -659,8 +764,10 @@ altri, perché ogni front-end porta con sé i propri coefficienti.
 Le due opzioni sono un rail comune a \SI{5}{\volt} per tutti i rami, oppure un
 bus a \SI{12}{\volt} con conversione locale a \SI{5}{\volt} su ciascun ramo.
 
-La caduta IR non è discriminante: \SI{65}{\milli\volt} in entrambi i casi,
-perché le correnti sono piccole. Il criterio è la topologia dei guasti. Con il
+La caduta IR non è discriminante: con sei rami su \SI{9}{\metre} di dorsale
+è circa \SI{65}{\milli\volt}, l'\SI{1.3}{\percent} di un binario a \SI{5}{\volt}
+e lo \SI{0.54}{\percent} di un bus a \SI{12}{\volt}: trascurabile in entrambi i
+casi, perché le correnti sono piccole. Il criterio è la topologia dei guasti. Con il
 rail comune il convertitore centrale è un punto singolo di guasto per l'intero
 aratro e ogni corto di ramo è un evento di sistema. Con la conversione locale un
 corto è un evento di ramo, e la perdita di un regolatore è indistinguibile, per
@@ -671,8 +778,7 @@ locale a \SI{5}{\volt} per ramo, filtro a $\pi$ in ingresso e PTC resettabile. I
 regolatore accetta \SI{45}{\volt} in ingresso, compatibile con i transienti di
 load dump già limitati da un TVS centrale. La dissipazione è \SI{0.21}{\watt} per
 ramo, circa \SI{8}{\kelvin} in contenitore chiuso: è il prezzo dell'assenza di
-commutazione, e con un segnale utile di \SI{2.5}{\milli\volt} è il prezzo
-giusto. Un convertitore switching ridurrebbe la perdita a pochi milliwatt e
+commutazione, e con un segnale utile di pochi millivolt è il prezzo giusto. Un convertitore switching ridurrebbe la perdita a pochi milliwatt e
 metterebbe un rumore commutato accanto a un amplificatore che deve risolvere
 frazioni di millivolt.
 
@@ -700,9 +806,9 @@ rilevazione di dominante permanente, contenitore metallico connesso al telaio.
 Il sistema deve inoltre sopportare i transienti condotti della rete di bordo
 senza guasti permanenti e riprendersi entro \SI{1}{\second}.
 
-Il piano di prova completo --- prove condotte e irradiate, scariche
-elettrostatiche, burst, livelli e criteri di accettazione --- è nella versione
-estesa del documento.
+Le prove condotte e irradiate, le scariche elettrostatiche e i burst, con i
+relativi livelli e criteri di accettazione, andranno definiti nella fase di
+prototipazione.
 
 % =============================================================================
 \section{Costi}
@@ -777,6 +883,9 @@ escludere scarti di ordine di grandezza, non a scegliere il fornitore.
 % =============================================================================
 
 \begin{itemize}
+\item Il sistema è innovativo non per il trasduttore, che è un estensimetro
+      classico, ma per l'insieme: misura per singolo vomere, intelligenza e
+      diagnostica locali, rete di campo verso la stazione centrale.
 \item L'architettura a ramo indipendente è la scelta che rende il sistema
       riparabile: ogni vomere ha la propria catena di misura, il proprio nodo e
       il proprio transceiver, e un guasto costa un ramo su $N$.
