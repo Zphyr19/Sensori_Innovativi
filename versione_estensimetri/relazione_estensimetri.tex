@@ -77,9 +77,8 @@ che rende possibile la misura. Dopo il contesto e il principio fisico, si
 descrivono due modi di costruire lo stesso estensimetro: quello commerciale, una
 griglia di costantana fotoincisa su poliimmide, e uno stampato, in pasta di
 carbonio serigrafata su poliimmide. La serigrafia è scelta dopo un confronto con
-rotocalco, flessografia, inkjet e aerosol jet. Le due soluzioni sono poi messe a
-confronto su processo, sensibilità, comportamento termico, stabilità, durata e
-costo, a parità di ponte di Wheatstone e di elettronica di lettura. Il sensore
+rotocalco e inkjet. Le due soluzioni sono poi messe a
+confronto su processo, sensibilità, comportamento termico, durata e costo, a parità di ponte di Wheatstone e di elettronica di lettura. Il sensore
 stampato dà un segnale circa \num{2.4} volte più alto e dissipa meno, ma il suo
 fattore di taratura cambia di circa il \SI{40}{\percent} tra \SI{0}{\celsius} e
 \SI{80}{\celsius}; quello commerciale resta la scelta più solida per la misura
@@ -123,8 +122,7 @@ già validato. Tre caratteristiche lo collocano tra i sensori innovativi.
       sensore, che sa dichiarare non valido il proprio dato.
 \item \textbf{Tecnologia del trasduttore.} Il principio estensimetrico è
       classico, ma il modo di realizzarlo non lo è più: le tecniche di stampa
-      depositano il sensore solo dove serve, con inchiostri funzionali e senza
-      incisione.
+      depositano il sensore solo dove serve, senza incisione.
 \end{itemize}
 
 La Tabella~\ref{tab:innovazione} riassume il confronto con la misura tradizionale.
@@ -187,9 +185,8 @@ due tecnologie.
 \begin{itemize}
 \item In una \textbf{lega metallica} domina il termine geometrico: $GF$ vale
       circa 2 e dipende poco dalla temperatura.
-\item In un \textbf{inchiostro composito}, particelle di carbonio in una matrice
-      polimerica, la corrente passa da una particella all'altra per contatto e
-      per effetto tunnel. La deformazione allontana le particelle e cambia la
+\item In una \textbf{pasta al carbonio}, particelle di carbonio in una matrice
+      polimerica, la deformazione allontana le particelle e cambia la
       resistività: $GF$ è più alto, ma dipende da tutto ciò che modifica la
       matrice, a partire dalla temperatura.
 \end{itemize}
@@ -302,29 +299,20 @@ fotolitografia.
 
 \subsection{Processo di fabbricazione}
 
-Il processo è \emph{sottrattivo}: si parte da un foglio continuo e si toglie il
-metallo in eccesso (Figura~\ref{fig:processi}, in alto). Le fasi, come le descrive
-un brevetto recente di Vishay \cite{vishay}, sono:
+Il processo è \emph{sottrattivo}: si parte da un foglio continuo di metallo e si
+toglie quello che non serve. Il foglio di costantana viene unito al supporto in
+poliimmide e coperto con un materiale fotosensibile (\emph{fotoresist}). La luce,
+passando attraverso una maschera, vi trasferisce il disegno della griglia; un bagno
+chimico scioglie poi il metallo rimasto scoperto. Alla fine la resistenza viene
+portata al valore nominale (\emph{trimming}), si applica la copertura e si separano
+i singoli pezzi.
 
-\begin{enumerate}
-\item \textbf{Foglio e supporto.} Il foglio metallico, da 2,5 a
-      5\,\si{\micro\metre}, si unisce alla poliimmide con una resina
-      adesiva, oppure la poliimmide si cola liquida sul foglio e si polimerizza.
-      Le superfici sono prima abrase e pulite per garantire l'adesione.
-\item \textbf{Fotolitografia.} Si deposita il fotoresist, lo si espone attraverso
-      una maschera e lo si sviluppa: resta protetta solo la forma della griglia.
-\item \textbf{Incisione.} Il metallo scoperto viene rimosso chimicamente, poi si
-      toglie il resist.
-\item \textbf{Trimming.} La resistenza si porta al valore nominale aprendo
-      ponticelli previsti nel disegno (\emph{shunt trimming}).
-\item \textbf{Protezione e taglio.} Si applica lo strato di copertura e si
-      separano i singoli pezzi.
-\end{enumerate}
-
-Laminazione e trattamento termico della lega permettono anche di adattare la
-risposta termica della griglia al materiale su cui andrà incollata. È
+Il punto di forza è la precisione: le piste sono sottili, regolari e ripetibili da
+un pezzo all'altro. Inoltre la griglia può essere adattata al materiale su cui andrà
+incollata, in modo che la dilatazione termica pesi poco sulla misura. È
 l'auto-compensazione: per l'acciaio ferritico il produttore offre l'adattamento a
-\num{10.8e-6}\,\si{\per\kelvin} \cite{hbmY}.
+\num{10.8e-6}\,\si{\per\kelvin} \cite{hbmY}. Il rovescio della medaglia è che servono
+molte fasi, maschere e bagni chimici, e che si sceglie tra i formati a catalogo.
 
 \subsection{Prestazioni dichiarate}
 
@@ -371,41 +359,31 @@ dall'adesivo. È anche un'operazione manuale, da ripetere due volte per vomere.
 
 \subsection{Dal processo sottrattivo a quello additivo}
 
-L'elettronica stampata deposita il materiale funzionale solo dove serve. Al posto
-di foglio, resist e incisione ci sono un inchiostro (particelle conduttive,
-legante, solvente), una stampa e una cottura che elimina il solvente e
-consolida lo strato. Si riducono le fasi e gli scarti chimici, e la forma del
-sensore si cambia cambiando il disegno di stampa.
-
-Le tecniche si dividono in due famiglie: quelle \emph{con matrice} (rotocalco,
-flessografia, serigrafia), in cui il disegno è inciso su un cilindro, un cliché o
-un telaio, e quelle \emph{digitali} (inkjet, aerosol jet), in cui il disegno è un
-file.
+L'elettronica stampata segue la strada opposta: invece di togliere materiale, lo
+deposita solo dove serve. Una pasta o un inchiostro conduttivo viene stampato su un
+film e poi scaldato in forno, dove il solvente evapora e lo strato si consolida. Le
+fasi sono poche, gli scarti ridotti, e per cambiare la forma del sensore basta
+cambiare il disegno di stampa.
 
 \subsection{Le tecniche candidate}
 
-\paragraph{Rotocalco.} Il disegno è inciso in celle sulla superficie di un
+\paragraph{Rotocalco.} Il disegno è inciso in piccole celle sulla superficie di un
 cilindro metallico. Le celle si riempiono di inchiostro, una racla toglie
 l'eccesso e il cilindro trasferisce l'inchiostro al film premuto da un rullo
-(Figura~\ref{fig:stampa}a). È un processo continuo da bobina a bobina, veloce e
-adatto a tirature lunghe, ma il cilindro è costoso e va rifatto a ogni modifica
-del disegno.
-
-\paragraph{Flessografia.} È simile, ma con un cliché flessibile in rilievo. La
-matrice costa meno di un cilindro inciso e dura meno.
+(Figura~\ref{fig:stampa}a). È un processo continuo, veloce e adatto a tirature molto
+lunghe, come quelle delle riviste o degli imballaggi. Il cilindro però è costoso e va
+rifatto a ogni modifica del disegno.
 
 \paragraph{Serigrafia (\emph{screen printing}).} Una racla spinge una pasta densa
-attraverso le maglie aperte di un telaio (Figura~\ref{fig:stampa}b). Gli strati
-sono spessi, il telaio è economico e si lavora a foglio singolo o in linea. Il
-limite è la risoluzione.
+attraverso le maglie aperte di un telaio (Figura~\ref{fig:stampa}b), come nella
+stampa delle magliette. Gli strati sono spessi, il telaio è economico e si può
+lavorare anche un foglio alla volta. Il limite è la risoluzione: i dettagli molto
+fini non si riescono a stampare.
 
-\paragraph{Inkjet.} Una testina deposita gocce di inchiostro poco viscoso secondo
-un file. Non serve una matrice, quindi è ideale per i prototipi, ma gli strati
-sono sottili, gli ugelli si intasano e la produttività è bassa.
-
-\paragraph{Aerosol jet.} L'inchiostro è nebulizzato e focalizzato da un gas. Scende
-a circa \SI{10}{\micro\metre} di risoluzione e stampa anche su superfici non
-piane \cite{hossain}, ma è lento e l'impianto è costoso.
+\paragraph{Inkjet.} Come in una stampante da ufficio, una testina deposita gocce di
+inchiostro seguendo un file. Non serve nessuna matrice, quindi è ideale per i
+prototipi, ma gli strati sono sottili, gli ugelli possono intasarsi e la
+produttività è bassa.
 
 \begin{figure}[htbp]
 \centering
@@ -451,124 +429,64 @@ dipende dalla maglia e dallo spessore dell'emulsione.}
 
 \begin{table}[htbp]
 \centering
-\footnotesize
-\caption{Tecniche di stampa a confronto. Risoluzione, velocità e viscosità da
-\cite{zavanelli}; per l'aerosol jet da \cite{elsersawy}, che non riporta una
-velocità numerica.}
+\small
+\caption{Tecniche di stampa a confronto (valutazione qualitativa).}
 \label{tab:stampa}
-\begin{tabular}{@{}p{1.9cm} p{1.6cm} p{1.8cm} p{2.0cm} p{2.3cm} p{3.9cm}@{}}
+\begin{tabular}{@{}p{3.6cm} p{3.6cm} p{3.6cm} p{3.6cm}@{}}
 \toprule
-\textbf{Tecnica} & \textbf{Risoluz. [\si{\micro\metre}]} &
-\textbf{Velocità [m/min]} & \textbf{Viscosità [\si{\milli\pascal\second}]} &
-\textbf{Matrice} & \textbf{Limite principale} \\
+\textbf{Criterio} & \textbf{Rotocalco} & \textbf{Serigrafia} & \textbf{Inkjet} \\
 \midrule
-Rotocalco & 30 & 1--20 & 100--500 & cilindro inciso & avvio e prototipi costosi \\
-Flessografia & 30 & 1--20 & 50--500 & cliché & avvio costoso, usura \\
-\textbf{Serigrafia} & 50 & 0,1--15 & 500--10\,000 & telaio & risoluzione limitata \\
-Inkjet & 30 & 0,01--15 & 1--20 & nessuna & intasamento ugelli \\
-Aerosol jet & 10 & bassa & 1--1000 & nessuna & costo e lentezza \\
+Matrice & cilindro inciso & telaio & nessuna \\
+Costo di avvio & alto & basso & minimo \\
+Spessore dello strato & sottile & spesso & sottile \\
+Dettagli fini & buoni & limitati & buoni \\
+Velocità & molto alta & media & bassa \\
+Tiratura adatta & molto grande & piccola e media & prototipi \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Perché la serigrafia}
 
-La scelta segue dai requisiti del sensore, non dalla tecnica più fine.
+La Tabella~\ref{tab:stampa} riassume le differenze. La scelta segue dai requisiti
+del sensore, non dalla tecnica più fine.
 
 \begin{enumerate}
-\item \textbf{La risoluzione non serve.} Un inchiostro al carbonio ha una
-      resistenza di strato dell'ordine del kiloohm per quadro. Bastano due quadri, cioè un
-      rettangolo di \SI{6}{\milli\metre} per \SI{3}{\milli\metre}, dove la
-      costantana ne richiede migliaia. Un errore di bordo di
-      \SI{50}{\micro\metre} su \SI{3}{\milli\metre} vale l'\SI{1.7}{\percent} e
-      si corregge con il trimming.
-\item \textbf{Lo spessore serve.} La resistenza di strato è $\rho/t$: su uno strato
-      di \SI{10}{\micro\metre} uno scarto di un micrometro pesa il
-      \SI{10}{\percent}, su uno strato di \SI{1}{\micro\metre} lo cambia del tutto. La
-      serigrafia arriva a circa \SI{10}{\micro\metre} in una passata
-      \cite{kulha}, con paste ricche di particelle che le tecniche a bassa
-      viscosità non accettano.
+\item \textbf{La risoluzione non serve.} Una pasta al carbonio è molto più resistiva
+      di un metallo. Basta un rettangolo di \SI{6}{\milli\metre} per
+      \SI{3}{\milli\metre}, dove la costantana richiede una serpentina di piste
+      sottili. Un errore di bordo di \SI{50}{\micro\metre} su \SI{3}{\milli\metre}
+      vale l'\SI{1.7}{\percent} e si corregge con il trimming.
+\item \textbf{Lo spessore serve.} La resistenza dello strato dipende dal suo
+      spessore: uno scarto di un micrometro pesa il \SI{10}{\percent} su uno strato
+      di \SI{10}{\micro\metre}, ma il \SI{50}{\percent} su uno di
+      \SI{2}{\micro\metre}. Uno strato spesso è più facile da ripetere uguale.
 \item \textbf{I volumi sono piccoli.} Un aratro a otto vomeri usa 16
-      estensimetri. Anche cento macchine l'anno sono \num{1600} pezzi, cioè pochi
-      metri di film: il cilindro di un rotocalco non si ripaga.
-\item \textbf{È già dimostrata su questi materiali.} Esistono estensimetri
-      serigrafati in carbonio e argento su lamiera d'acciaio verniciata
-      \cite{kulha,enser}, su poliimmide \cite{kalenik} e su PET \cite{isit}.
+      estensimetri. Anche cento macchine l'anno sono solo \num{1600} pezzi: il
+      cilindro di un rotocalco non si ripaga.
 \end{enumerate}
 
-Il rotocalco resta la scelta giusta in un altro scenario: sensori identici in
-decine di migliaia di pezzi. Inkjet e aerosol jet convengono per prototipi o pezzi unici; con
-inchiostri d'argento sono stati ottenuti estensimetri con $GF$ da \num{1.07} a
-\num{2.03} (inkjet \cite{zlebic}) e di \num{1.85} (aerosol jet
-\cite{ratnayake}), quindi senza guadagno di sensibilità rispetto al foglio
-metallico.
+Il rotocalco resta la scelta giusta in un altro scenario, cioè sensori identici in
+grandissime quantità; l'inkjet conviene per prototipi o pezzi unici.
 
 % =============================================================================
 \section{Soluzione innovativa: estensimetro serigrafato}
 % =============================================================================
 
-\subsection{Scelta dell'inchiostro}
+\subsection{Struttura}
 
-In letteratura gli stessi autori hanno stampato argento e carbonio sullo stesso acciaio verniciato
-\cite{kulha,enser}; la Tabella~\ref{tab:inchiostri} riassume l'esito.
+Il sensore è un rettangolo di pasta al carbonio serigrafato su un film di poliimmide
+da \SI{125}{\micro\metre}, con due contatti d'argento alle estremità e uno strato
+protettivo (Figura~\ref{fig:sezioni}b). Si stampa sul film e non direttamente sul
+montante, perché un pezzo così grande e pesante non si può portare in macchina da
+stampa e in forno. Una volta pronto, si incolla come un estensimetro commerciale.
 
-\begin{table}[htbp]
-\centering
-\small
-\caption{Inchiostri serigrafati su acciaio verniciato \cite{kulha,enser}.}
-\label{tab:inchiostri}
-\begin{tabular}{@{}p{4.4cm} p{5.2cm} p{5.2cm}@{}}
-\toprule
-\textbf{Aspetto} & \textbf{Argento} & \textbf{Carbonio} \\
-\midrule
-Spessore & circa \SI{5}{\micro\metre} & circa \SI{10}{\micro\metre} \\
-Resistenza dei campioni & 50--150\,\si{\ohm} & 6--15\,\si{\kilo\ohm} \\
-Fattore di taratura & \num{1.75}, costante in temperatura &
-da \num{4.1} a \num{5.8} tra 0 e \SI{80}{\celsius} \\
-Isteresi & presente & presente, minore dell'argento \\
-Assestamento iniziale & 5--10 cicli & 50--100 cicli \\
-Cottura & \SI{140}{\celsius}, \SI{4}{\minute} & \SI{150}{\celsius},
-\SI{30}{\minute} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-L'argento si comporta come un metallo: stabile in temperatura, ma con un $GF$
-inferiore a quello della costantana e senza la sua auto-compensazione. Stamparlo
-darebbe un estensimetro commerciale peggiore. Il carbonio offre invece qualcosa che
-il foglio non ha: più del doppio della sensibilità e una resistenza alta. Si sceglie quindi il
-\textbf{carbonio per l'elemento sensibile} e l'\textbf{argento per i contatti}. Il
-prezzo è la dipendenza dalla temperatura, che va gestita nel progetto.
-
-\subsection{Scelta del substrato}
-
-\begin{itemize}
-\item \textbf{Stampa diretta sull'acciaio con paste ceramiche a film spesso.}
-      È la tecnica dei sensori di pressione su acciaio: dielettrico
-      vetroso e resistore a base di ossido di rutenio, con $GF$ longitudinale tra circa 10 e 12
-      su acciaio \cite{jacqSint}. La cottura standard a \SI{850}{\celsius} degrada però le proprietà
-      meccaniche degli acciai ad alta resistenza \cite{jacqEMPC}. Le versioni a
-      bassa temperatura, tra 500 e \SI{600}{\celsius}, davano nello studio citato
-      un $GF$ tra circa 5 e 8 e una stabilità ancora insufficiente
-      \cite{jacqSint}. Un montante forgiato e temprato non può passare da quel
-      forno.
-\item \textbf{Stampa diretta sull'acciaio verniciato con inchiostri polimerici.}
-      Elimina l'adesivo e lavora a \SI{150}{\celsius} \cite{kulha}, ma obbliga a
-      portare in macchina da stampa e in forno un pezzo pesante e non piano. Se il
-      sensore si guasta, si perde il pezzo.
-\item \textbf{Stampa su film di poliimmide, poi incollaggio.} Il sensore si
-      produce in piano, a lotti, si collauda prima del montaggio e si applica come
-      un estensimetro commerciale.
-\end{itemize}
-
-Si sceglie la terza via: film di poliimmide da \SI{125}{\micro\metre}, che
-sopporta la cottura a \SI{180}{\celsius} usata in \cite{kalenik}. Rende anche il
-confronto pulito: stessa posizione, stesso adesivo, stesso circuito, e cambia
-soltanto il modo in cui è fatto l'elemento sensibile.
+Questo rende il confronto pulito: stessa posizione, stesso adesivo, stesso circuito.
+Cambia soltanto il modo in cui è fatto l'elemento sensibile.
 
 \subsection{Dimensionamento}
 
-La pasta di riferimento ha resistenza di strato di \SI{1}{\kilo\ohm} per quadro a
+Come riferimento si prende una pasta commerciale al carbonio con resistenza di strato di \SI{1}{\kilo\ohm} per quadro a
 \SI{25}{\micro\metre} \cite{kalenik}. Con uno strato secco ipotizzato di
 \SI{10}{\micro\metre}:
 \begin{equation}
@@ -576,8 +494,7 @@ R_s=\SI{1}{\kilo\ohm}\cdot\frac{25}{10}=\SI{2.5}{\kilo\ohm}\text{ per quadro},
 \qquad
 R=R_s\,\frac{L}{w}=\SI{2.5}{\kilo\ohm}\cdot\frac{6}{3}=\SI{5}{\kilo\ohm}.
 \end{equation}
-Il sensore è un semplice rettangolo da \SI{6}{\milli\metre} per
-\SI{3}{\milli\metre} con due contatti d'argento alle estremità
+Bastano quindi due quadri di materiale, contro i circa \num{3600} della costantana
 (Figura~\ref{fig:layout}). Per il fattore di taratura si assume $GF=5$, valore
 centrale tra quelli misurati su acciaio (da \num{4.1} a \num{5.8} \cite{kulha}) e
 interno all'intervallo stimato su poliimmide (da 4 a 8 \cite{kalenik}).
@@ -608,75 +525,30 @@ interno all'intervallo stimato su poliimmide (da 4 a 8 \cite{kalenik}).
   \node at (2.8,-0.95) {$R=\SI{5}{\kilo\ohm}$, 2 quadri};
   \end{scope}
 \end{tikzpicture}
-\caption{Geometria in pianta (schematica). La resistività dell'inchiostro
+\caption{Geometria in pianta (schematica). La resistività della pasta
 sostituisce la serpentina: il disegno stampato è un rettangolo e non richiede alta
 risoluzione.}
 \label{fig:layout}
 \end{figure}
 
-\subsection{Processo di fabbricazione}
+La potenza dissipata, con \SI{2.5}{\volt} ai capi dell'elemento, è
+\begin{equation}
+P=\frac{V^2}{R}=\frac{(\SI{2.5}{\volt})^2}{\SI{5}{\kilo\ohm}}=\SI{1.25}{\milli\watt},
+\end{equation}
+contro \SI{17.9}{\milli\watt} di un estensimetro da \SI{350}{\ohm}: il sensore si
+scalda meno e consuma meno.
 
-\begin{enumerate}
-\item \textbf{Preparazione del film.} Pulizia della poliimmide e stabilizzazione
-      termica, perché il ritiro non sposti il registro tra le due stampe.
-\item \textbf{Prima stampa: carbonio.} Telaio in poliestere a 77 fili/cm, film umido
-      di circa \SI{25}{\micro\metre}, racla a 30--50\,\si{\milli\metre\per\second}
-      \cite{kalenik}. Cottura a \SI{180}{\celsius} per \SI{30}{\minute}.
-\item \textbf{Seconda stampa: argento.} Contatti e piazzole, sovrapposti ai bordi del
-      carbonio. Cottura a \SI{140}{\celsius} per \SI{4}{\minute} \cite{kulha}. Si
-      stampa per secondo l'inchiostro che cuoce a temperatura più bassa, così il
-      primo strato non viene alterato.
-\item \textbf{Trimming.} Un taglio laser laterale porta $R$ al valore voluto e accoppia
-      i due elementi dello stesso ponte (Sezione~\ref{sec:ponte}).
-\item \textbf{Incapsulamento.} Uno strato protettivo contro umidità e abrasione,
-      lasciando libere le piazzole.
-\item \textbf{Assestamento e collaudo.} Almeno 100 cicli di deformazione, perché la
-      linea di base del carbonio deriva nei primi 50--100 cicli \cite{enser}. Poi si
-      misurano $R$ e $GF$ a più temperature su un campione del lotto.
-\item \textbf{Taglio e incollaggio} al montante, con la stessa procedura
-      dell'estensimetro commerciale.
-\end{enumerate}
+\subsection{Il limite: la temperatura}
 
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[every node/.style={font=\scriptsize},
-  >={Latex[length=1.5mm,width=1.2mm]},
-  s/.style={draw,rounded corners=1.5pt,text width=1.72cm,minimum height=1.05cm,
-            align=center,inner sep=2pt}]
-  \node[anchor=west,font=\footnotesize\bfseries] at (-1,1.0) {Foglio metallico (sottrattivo)};
-  \foreach \t [count=\i from 0] in {Foglio di costantana,Unione alla poliimmide,Resist ed esposizione,Incisione chimica,Trimming a ponticelli,Copertura e taglio}
-    \node[s,fill=blue!8] (a\i) at (\i*2.45,0) {\t};
-  \foreach \i/\j in {0/1,1/2,2/3,3/4,4/5} \draw[->] (a\i) -- (a\j);
-  \node[anchor=west,font=\footnotesize\bfseries] at (-1,-1.35) {Serigrafato (additivo)};
-  \foreach \t [count=\i from 0] in {Film di poliimmide,Stampa carbonio \SI{180}{\celsius},Stampa argento \SI{140}{\celsius},Trimming laser,Incapsulante,Assestamento e taglio}
-    \node[s,fill=green!10] (b\i) at (\i*2.45,-2.35) {\t};
-  \foreach \i/\j in {0/1,1/2,2/3,3/4,4/5} \draw[->] (b\i) -- (b\j);
-\end{tikzpicture}
-\caption{I due flussi di fabbricazione. Nel processo additivo spariscono
-fotolitografia e incisione; si aggiungono le cotture e l'assestamento meccanico.}
-\label{fig:processi}
-\end{figure}
-
-\subsection{Punti critici}
-
-\begin{itemize}
-\item \textbf{Temperatura.} Tra 0 e \SI{80}{\celsius} il $GF$ del carbonio passa da
-      \num{4.1} a \num{5.8} \cite{kulha}, in media lo \SI{0.43}{\percent} per
-      kelvin rispetto al valore centrale. Per restare entro l'uno per cento bisogna
-      conoscere la temperatura \emph{dell'elemento sensibile} entro circa
-      \SI{2.3}{\kelvin}: serve un termistore sullo stesso film, non basta il
-      sensore interno del microcontrollore. Sotto zero e sopra \SI{80}{\celsius} lo
-      studio citato non dà valori.
-\item \textbf{Umidità.} La matrice polimerica assorbe acqua. In un composito di
-      carbonio e argento su PET il rivestimento ha ridotto la sensibilità da
-      \num{3.55} a \num{0.29}\,\si{\ohm} per punto percentuale di umidità
-      \cite{nadeem}: l'incapsulante fa parte del sensore, non è un accessorio.
-\item \textbf{Isteresi.} È documentata per entrambi gli inchiostri \cite{enser}, ma
-      senza un valore numerico utilizzabile nel bilancio.
-\item \textbf{Deformazione massima.} Le prime cricche nello strato compaiono intorno al
-      \SI{2.5}{\percent} \cite{kalenik}, oltre dieci volte il fondo scala dello
-      \SI{0.2}{\percent}: non è un limite.
-\end{itemize}
+Il valore $GF=5$ non è costante. Tra 0 e \SI{80}{\celsius} passa da \num{4.1} a
+\num{5.8} \cite{kulha}, in media lo \SI{0.43}{\percent} per kelvin rispetto al valore
+centrale. Per restare entro l'uno per cento bisogna quindi conoscere la temperatura
+del sensore entro
+\begin{equation}
+\Delta T=\frac{\SI{1}{\percent}}{\SI{0.43}{\percent\per\kelvin}}\approx\SI{2.3}{\kelvin}.
+\end{equation}
+Serve un termistore accanto all'elemento sensibile: il sensore di temperatura interno
+al microcontrollore è troppo lontano.
 
 % =============================================================================
 \section{Lettura del sensore}
@@ -817,7 +689,7 @@ con rumore sufficiente a fare da dither, si scende a circa \num{2.4}\,\ustrain\ 
 entrambi i casi (Figura~\ref{fig:catena}): la risoluzione non distingue le due
 tecnologie.
 
-\subsection{Accoppiamento, deriva di zero e autoriscaldamento}
+\subsection{Accoppiamento, deriva di zero e consumo}
 
 \paragraph{Accoppiamento.} Se i due elementi differiscono di una frazione
 $\delta$, il ponte parte da un offset $V_e\,\delta/4$. Con $G=40$ e un fondo scala
@@ -838,10 +710,9 @@ A parità di $\Delta\alpha$ il serigrafato, con $GF$ più alto, è favorito: per
 $\Delta\alpha$ dipende dall'uniformità del lotto: i due elementi di un ponte vanno
 presi dallo stesso foglio, in posizioni vicine.
 
-\paragraph{Autoriscaldamento.} Ogni elemento vede \SI{2.5}{\volt} e dissipa
-\SI{17.9}{\milli\watt} con \SI{350}{\ohm}, \SI{1.25}{\milli\watt} con
-\SI{5}{\kilo\ohm}. Per l'intero ponte sono \SI{71}{\milli\watt} contro
-\SI{5}{\milli\watt}, utile se il nodo dovesse essere alimentato a batteria.
+\paragraph{Consumo.} L'intero ponte assorbe \SI{71}{\milli\watt} con il foglio e
+\SI{5}{\milli\watt} con il serigrafato: un vantaggio, se il punto di misura dovesse
+essere alimentato a batteria.
 
 \subsection{Front-end e taratura}
 
@@ -881,7 +752,7 @@ precedenti.}
 \textbf{Criterio} & \textbf{Foglio metallico} & \textbf{Serigrafato in carbonio} &
 \textbf{Meglio} \\
 \midrule
-Processo & sottrattivo, fotolitografia & additivo, due stampe & stampa \\
+Processo & sottrattivo, fotolitografia & additivo, serigrafia & stampa \\
 Resistenza & \SI{350}{\ohm}, $\pm$\SI{0.3}{\percent} &
 \SI{5}{\kilo\ohm}*, da portare a valore & foglio \\
 $GF$ a temperatura ambiente & circa 2 & 4--6 & stampa \\
@@ -891,9 +762,7 @@ Risoluzione utile & \num{2.4}\,\ustrain* & \num{2.4}\,\ustrain* & pari \\
 Variazione di $GF$ da 0 a \SI{80}{\celsius} & circa \SI{0.9}{\percent}* &
 circa \SI{40}{\percent} & foglio \\
 Compensazione termica & adattata all'acciaio & solo dal ponte e dal firmware & foglio \\
-Isteresi & 1\,\ustrain\ & presente, non quantificata & foglio \\
-Fatica & oltre $10^7$ cicli a $\pm$\num{1000}\,\ustrain & nessun dato nelle fonti & foglio \\
-Umidità & griglia metallica protetta & richiede incapsulamento & foglio \\
+Fatica & oltre $10^7$ cicli a $\pm$\num{1000}\,\ustrain & dato non disponibile & foglio \\
 Potenza del ponte & \SI{71}{\milli\watt}* & \SI{5}{\milli\watt}* & stampa \\
 Libertà di geometria & formati a catalogo & disegno libero, più elementi per film & stampa \\
 Disponibilità & immediata & da sviluppare & foglio \\
@@ -909,10 +778,10 @@ carico darebbe letture diverse del \SI{40}{\percent}. Con la correzione il
 bilancio torna nell'ordine dell'uno per cento solo se la temperatura del film è
 nota entro circa \SI{2.3}{\kelvin}, e quella voce da sola consuma tutto il margine.
 
-Sulla fatica il divario è nei dati prima che nella tecnologia. Se il
+Sulla fatica pesa la mancanza di dati. Se il
 montante oscilla a \SI{10}{\hertz}, $10^7$ cicli si raggiungono in circa 280 ore
 di lavoro: per il foglio il produttore documenta questa durata, per il
-serigrafato le fonti consultate si fermano a 100 cicli \cite{enser}.
+serigrafato non c'è un valore garantito.
 
 \subsection{Costi}
 
@@ -951,7 +820,7 @@ Per un sensore stampato il costo unitario dipende dalla tiratura $n$:
 C(n)=\frac{F}{n}+c ,
 \end{equation}
 con $F$ costo fisso della matrice e dell'avviamento e $c$ costo variabile (film,
-inchiostri, trimming, collaudo). La Figura~\ref{fig:costi} usa valori
+pasta, trimming, collaudo). La Figura~\ref{fig:costi} usa valori
 \emph{ipotizzati} per mostrare l'andamento, non preventivi: serigrafia con
 $F=\num{500}$\,\texteuro\ e $c=\num{3}$\,\texteuro; rotocalco con
 $F=\num{6000}$\,\texteuro\ e $c=\num{1}$\,\texteuro.
@@ -1006,12 +875,12 @@ poi aggiunto lo sviluppo del processo, che il foglio commerciale non richiede.
 \item Lo stesso principio fisico porta a due sensori molto diversi. Nel foglio di
       costantana il segnale nasce dalla geometria: è piccolo e stabile. Nel composito al
       carbonio nasce dalla resistività: è più grande e dipende dall'ambiente.
-\item Tra le tecniche di stampa la serigrafia è la più adatta a questo sensore:
-      deposita strati di circa \SI{10}{\micro\metre}, usa matrici economiche e la sua
+\item Tra le tecniche di stampa considerate la serigrafia è la più adatta a questo sensore:
+      deposita strati spessi, usa matrici economiche e la sua
       risoluzione limitata non è un ostacolo, perché bastano due quadri di
       materiale. Il rotocalco si giustifica solo con grandi tirature.
-\item La stampa su poliimmide seguita da incollaggio evita di esporre il montante
-      a cotture che ne degraderebbero l'acciaio.
+\item La stampa su poliimmide seguita da incollaggio evita di portare in
+      forno il montante e lascia invariata l'installazione.
 \item Il serigrafato fornisce \SI{12.5}{\milli\volt} contro \SI{5.13}{\milli\volt} e
       dissipa \SI{5}{\milli\watt} contro \SI{71}{\milli\watt}, ma il suo $GF$ varia di
       circa il \SI{40}{\percent} tra 0 e \SI{80}{\celsius}, contro meno
@@ -1035,45 +904,12 @@ analysis}, data sheet B04709 02 E00, 2024.
 \bibitem{hbmCat} HBM, \emph{Strain Gauges --- First choice for strain
 measurements}, catalogo S01265.
 \url{https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/S01265.pdf}
-\bibitem{vishay} G. Yaron et al., \emph{Method of manufacture of a strain gage or
-flexible polyimide-based resistor}, brevetto US 12,123,793 B2, 2024.
-\url{https://patents.google.com/patent/US12123793B2/en}
-\bibitem{zavanelli} N. Zavanelli, J. Kim, W.-H. Yeo, ``Recent Advances in
-High-Throughput Nanomaterial Manufacturing for Hybrid Flexible Bioelectronics'',
-\emph{Materials}, 14(11), 2973, 2021. doi:10.3390/ma14112973
-\bibitem{elsersawy} R. Elsersawy et al., ``Multifunctional inks in aerosol jet
-printing: performance, challenges, and applications'', \emph{Front. Manuf.
-Technol.}, 5, 2025. doi:10.3389/fmtec.2025.1558209
-\bibitem{hossain} M. S. Hossain et al., ``Recent advances in printable
-thermoelectric devices: materials, printing techniques, and applications'', 2020.
-doi:10.1039/c9ra09801a
 \bibitem{kulha} P. Kulha et al., ``Temperature Dependence of Gauge Factor of
 Printed Piezoresistive Layers Embedded in Organic Coatings'', \emph{Proceedings},
 1(4), 618, 2017. doi:10.3390/proceedings1040618
-\bibitem{enser} H. Enser et al., ``Hysteresis and Material Effects of Printed
-Strain Gauges Embedded in Organic Coatings'', \emph{Proceedings}, 1(4), 624, 2017.
-doi:10.3390/proceedings1040624
 \bibitem{kalenik} J. Kalenik et al., ``False Piezoresistive Effect Detection'',
 \emph{Int. J. of Electronics and Telecommunications}, 70(4), 895--900, 2024.
 doi:10.24425/ijet.2024.152075
-\bibitem{isit} Fraunhofer ISIT, \emph{Screen printed strain gauges on the flexible
-substrates}, scheda tecnica.
-\url{https://www.isit.fraunhofer.de/content/dam/isit/de/documents-16/Screen-printed-strain-gauge-on-the-flexible-substrate.pdf}
-\bibitem{zlebic} Č. Žlebič et al., ``Inkjet printed resistive strain gages on
-flexible substrates'', \emph{Facta Universitatis, Series: Electronics and
-Energetics}, 29(1), 89--100, 2016. doi:10.2298/FUEE1601089Z
-\bibitem{ratnayake} D. Ratnayake, A. Curry, K. Walsh, ``Demonstrating a new ink
-material for aerosol printing conductive traces and custom strain gauges on
-flexible surfaces'', \emph{IEEE FLEPS}, 2021. doi:10.1109/FLEPS51544.2021.9469773
-\bibitem{jacqEMPC} C. Jacq et al., ``Integrated thick-film hybrid microelectronics
-applied on different material substrates'', \emph{EMPC}, Bruges, 2005.
-\bibitem{jacqSint} C. Jacq et al., ``Development of low-temperature thick-film
-materials for piezoresistive sensors'', \emph{Sintering 2005}, Grenoble,
-200--203, 2005.
-\bibitem{nadeem} I. Nadeem et al., ``Fabrication of Temperature- and
-Humidity-Independent Silver Nanoparticle's Carbon Composite-Based Strain Sensor
-Through Additive Manufacturing Process'', \emph{3D Printing and Additive
-Manufacturing}, 10(4), 674--683, 2023. doi:10.1089/3dp.2021.0032
 \bibitem{ina} Texas Instruments, \emph{INA333 --- Micro-Power Zero-Drift
 Instrumentation Amplifier}, SBOS445C, 2015.
 \url{https://www.ti.com/lit/ds/symlink/ina333.pdf}
