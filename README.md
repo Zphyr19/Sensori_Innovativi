@@ -9,6 +9,7 @@ campo PIC18F26Q84, bus CAN verso la stazione centrale.
 | Cartella | File | Contenuto |
 |---|---|---|
 | `versione_pesante/` | `relazione_smart_plow_completa.tex` | Versione completa (Parte I e II): architettura, condizionamento, componenti, protocollo e sincronizzazione, firmware, alimentazione, EMC, costi, piano di verifica, sitografia normativa. |
+| `versione_estensimetri/` | `relazione_estensimetri.tex` | Relazione incentrata sulle tecnologie realizzative: estensimetro commerciale a foglio metallico ed estensimetro serigrafato a confronto. Non tratta la trasmissione CAN. |
 | `versione_alleggerita/` | `relazione_smart_plow_alleggerita.tex` | Sintesi per la lettura rapida: stesse decisioni e stessi numeri, senza apparato normativo, tabelle di dettaglio del firmware e piano di collaudo esteso. |
 
 ## Compilazione
