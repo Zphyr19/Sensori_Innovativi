@@ -1,0 +1,83 @@
+% Overview della relazione per il docente. Compilazione: pdflatex, una passata.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Smart Plow - Bozza teorica della relazione}}
+\setlength{\parskip}{4pt}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Estensimetri per l'aratro ``Smart Plow'':\\[1mm]
+   tecnologie realizzative a confronto}\\[3mm]
+  {\large Bozza teorica della relazione}
+\end{center}
+
+\section*{Idea e motivazioni}
+
+Lo Smart Plow è un aratro in cui ogni vomere diventa un punto di misura. Oggi lo
+sforzo di aratura è noto, quando lo è, solo come valore complessivo: non si sa quale
+vomere lavora di più, quale ha urtato un ostacolo o quale è regolato male. Misurare
+il carico su ogni vomere permette di riconoscere urti e sovraccarichi, di
+distribuire meglio il lavoro e di accorgersi prima dell'usura.
+
+Il carico si ricava dalla deformazione del montante, il braccio che regge il vomere e
+che lavora a flessione. Il sensore adatto è l'estensimetro: è piccolo, si applica
+direttamente sul pezzo senza modificarlo e misura anche un carico costante nel tempo.
+Il sistema rientra nei sensori innovativi per tre motivi: la misura è distribuita, il
+segnale è elaborato accanto al sensore e la tecnologia con cui si realizza
+l'estensimetro può essere diversa da quella tradizionale.
+
+\section*{Principio di misura}
+
+Quando il montante si flette, una faccia si allunga e quella opposta si accorcia. Un
+estensimetro incollato su ciascuna faccia segue la deformazione e cambia resistenza in
+proporzione, secondo il proprio fattore di taratura (\emph{gauge factor}). La
+variazione è molto piccola, dell'ordine di qualche millesimo del valore nominale:
+il modo in cui la si legge è quindi una scelta di progetto importante.
+
+\section*{Metodi di misurazione: partitore o ponte}
+
+La relazione confronta due circuiti di lettura.
+
+\begin{itemize}
+\item \textbf{Partitore resistivo.} È il circuito più semplice, ma il segnale utile si
+      somma a una tensione continua molto più grande, che ne rende difficile
+      l'amplificazione. Inoltre non compensa la temperatura.
+\item \textbf{Ponte di Wheatstone.} A riposo l'uscita è idealmente nulla, quindi si
+      amplifica solo la variazione. Con due estensimetri sulle facce opposte il
+      segnale raddoppia e gli effetti termici comuni si annullano.
+\end{itemize}
+
+Per questi motivi la scelta si orienta sul ponte, nella configurazione a mezzo ponte.
+
+\section*{Analisi delle tecnologie realizzative}
+
+Il centro della relazione è il confronto tra gli estensimetri commerciali e i sensori
+alternativi realizzati con tecniche di stampa, come serigrafia (\emph{screen
+printing}), rotocalco e inkjet.
+
+\section*{Impostazione del lavoro}
+
+Il lavoro è uno studio di fattibilità teorico: non prevede la costruzione di un
+prototipo e si basa su calcoli di dimensionamento e dati di catalogo e di
+letteratura. Va dal montante al dato digitale in uscita dal sensore; la trasmissione
+dei dati resta fuori. La struttura prevista è:
+
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item introduzione e motivazioni;
+\item principio di misura e montante come elemento elastico;
+\item estensimetro commerciale;
+\item tecnologie di stampa per sensori;
+\item estensimetro serigrafato;
+\item lettura del sensore: partitore e ponte di Wheatstone;
+\item confronto tra le soluzioni;
+\item conclusioni.
+\end{enumerate}
+
+\end{document}
