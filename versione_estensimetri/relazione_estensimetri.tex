@@ -1,0 +1,924 @@
+% =============================================================================
+%  SMART PLOW -- tecnologie realizzative degli estensimetri
+%  ./versione_estensimetri/relazione_estensimetri.tex
+%
+%  Compilazione: manuale da VS Code (pdflatex, due passate per indice e ref).
+%  Nessun percorso assoluto, nessuna dipendenza da file esterni al progetto.
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% --- Codifica e lingua -------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage{textcomp}
+
+% --- Matematica e unità -----------------------------------------------------
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{siunitx}
+\sisetup{
+  output-decimal-marker = {,},
+  group-separator       = {.},
+  per-mode              = symbol,
+  range-phrase          = {--},
+  range-units           = single
+}
+
+% --- Impaginazione -----------------------------------------------------------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,
+            headheight=14pt]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+
+% --- Grafica -----------------------------------------------------------------
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,patterns}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks = true,
+  linkcolor  = black,
+  citecolor  = black,
+  urlcolor   = black,
+  pdfencoding = auto,
+  pdftitle   = {Smart Plow - Tecnologie realizzative degli estensimetri},
+  pdfauthor  = {Sensori Innovativi}
+}
+
+% --- Comandi di progetto -----------------------------------------------------
+\newcommand{\ustrain}{\ensuremath{\text{\textmu}\varepsilon}}
+\renewcommand{\arraystretch}{1.18}
+
+\newcommand{\rv}[4]{% x, y, nome, etichetta: resistore verticale
+  \node[draw,minimum width=0.38cm,minimum height=0.95cm,inner sep=0pt] (#3) at (#1,#2) {};
+  \node[font=\scriptsize,anchor=west] at (#1+0.28,#2) {#4};}
+
+% =============================================================================
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Tecnologie realizzative degli estensimetri\\[1mm]
+   per l'aratro ``Smart Plow''}\\[4mm]
+  {\large Estensimetro commerciale a foglio metallico ed estensimetro\\
+   serigrafato a confronto}
+\end{center}
+
+\vspace{1mm}
+\noindent\rule{\textwidth}{0.4pt}
+
+\begin{abstract}
+\noindent
+Lo Smart Plow è un aratro che misura il carico su ogni vomere attraverso la
+deformazione del montante. Questa relazione studia come si realizza il sensore
+che rende possibile la misura. Dopo il contesto e il principio fisico, si
+descrivono due modi di costruire lo stesso estensimetro: quello commerciale, una
+griglia di costantana fotoincisa su poliimmide, e uno stampato, in pasta di
+carbonio serigrafata su poliimmide. La serigrafia è scelta dopo un confronto con
+rotocalco e inkjet. Le due soluzioni sono poi messe a
+confronto su processo, sensibilità, comportamento termico, durata e costo, a parità di ponte di Wheatstone e di elettronica di lettura. Il sensore
+stampato dà un segnale circa \num{2.4} volte più alto e dissipa meno, ma il suo
+fattore di taratura cambia di circa il \SI{40}{\percent} tra \SI{0}{\celsius} e
+\SI{80}{\celsius}; quello commerciale resta la scelta più solida per la misura
+sul montante, mentre la stampa conviene quando contano il numero di pezzi e la
+libertà di geometria.
+\end{abstract}
+
+\noindent\rule{\textwidth}{0.4pt}
+
+\setcounter{tocdepth}{1}
+{\small\tableofcontents}
+\newpage
+
+% =============================================================================
+\section{Introduzione}
+% =============================================================================
+
+\subsection{Il problema}
+
+L'aratura è una delle lavorazioni più onerose per trattore e carburante, e lo
+sforzo richiesto non è costante: cambia con la natura e l'umidità del terreno,
+con la profondità di lavoro, con l'usura dei vomeri e con la presenza di
+ostacoli (sassi, radici). Nella pratica corrente il carico è noto, quando lo è,
+in forma \emph{aggregata}: un valore complessivo di trazione, oppure una stima
+indiretta da consumo e slittamento. Il singolo corpo aratore resta una scatola
+nera: non si sa quale vomere lavora di più, quale ha urtato un ostacolo, quale è
+consumato o regolato male.
+
+\subsection{L'oggetto smart e il ruolo del sensore}
+
+Nello Smart Plow ogni vomere diventa un punto di misura: un sensore sul montante
+ne rileva la deformazione, un'elettronica locale la converte in un dato digitale
+già validato. Tre caratteristiche lo collocano tra i sensori innovativi.
+
+\begin{itemize}
+\item \textbf{Misura distribuita.} Un punto di misura per vomere invece di un
+      unico valore aggregato: si vede la distribuzione del carico e si
+      localizzano urti e sovraccarichi.
+\item \textbf{Intelligenza locale e autodiagnosi.} Condizionamento, conversione,
+      media, compensazione termica e controllo di integrità stanno accanto al
+      sensore, che sa dichiarare non valido il proprio dato.
+\item \textbf{Tecnologia del trasduttore.} Il principio estensimetrico è
+      classico, ma il modo di realizzarlo non lo è più: le tecniche di stampa
+      depositano il sensore solo dove serve, senza incisione.
+\end{itemize}
+
+La Tabella~\ref{tab:innovazione} riassume il confronto con la misura tradizionale.
+Il terzo punto è il centro di questa relazione. Un aratro a $N$ vomeri richiede
+$2N$ estensimetri, installati su pezzi grandi e in un ambiente ostile: la
+tecnologia con cui sono fatti decide prestazioni, costo e durata del sistema.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Misura aggregata tradizionale e misura distribuita (confronto
+qualitativo).}
+\label{tab:innovazione}
+\begin{tabular}{@{}p{3.2cm} p{5.9cm} p{5.9cm}@{}}
+\toprule
+\textbf{Aspetto} & \textbf{Misura aggregata} & \textbf{Smart Plow} \\
+\midrule
+Grandezza & carico complessivo sull'attrezzo & carico di ogni vomere \\
+Eventi localizzati & non distinguibili & urti e sovraccarichi per vomere \\
+Segnale in uscita & analogico o aggregato & dato digitale con stato e CRC \\
+Diagnostica & assente o esterna & integrata nel punto di misura \\
+Guasto & perdita della misura complessiva & perdita di un vomere su $N$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Perimetro e ipotesi}
+
+Lo studio va dal montante al dato digitale in uscita dal front-end. La
+trasmissione dei dati verso la stazione centrale è fuori dal perimetro. È uno
+studio di fattibilità: nessun sensore è stato costruito o provato, e i valori
+provengono da datasheet, da articoli citati o da calcoli riportati nel testo.
+
+Le ipotesi comuni alle due soluzioni sono: eccitazione a \SI{5}{\volt}
+ratio-metrica con l'ADC; deformazione nominale \num{1000}\,\ustrain\ e fondo
+scala $\pm$\num{2000}\,\ustrain; temperatura al montante da \SI{-20}{\celsius} a
+\SI{85}{\celsius}. Conta la ripetibilità più dell'accuratezza assoluta: è ammessa
+un'incertezza dell'ordine dell'uno per cento del fondo scala, con risoluzione
+utile di \num{10}\,\ustrain.
+
+% =============================================================================
+\section{Principio di misura}
+% =============================================================================
+
+\subsection{Dalla deformazione alla resistenza}
+
+La resistenza di un conduttore di lunghezza $L$, sezione $A$ e resistività $\rho$
+è $R=\rho L/A$. Se viene deformato longitudinalmente di $\varepsilon$, la
+variazione relativa è
+\begin{equation}
+\frac{\Delta R}{R}=\underbrace{(1+2\nu)\,\varepsilon}_{\text{geometria}}
+ +\underbrace{\frac{\Delta\rho}{\rho}}_{\text{materiale}}
+ = GF\cdot\varepsilon ,
+\label{eq:gf}
+\end{equation}
+dove $\nu$ è il coefficiente di Poisson e $GF$ il fattore di taratura
+(\emph{gauge factor}). L'equazione~\eqref{eq:gf} contiene già la differenza tra le
+due tecnologie.
+
+\begin{itemize}
+\item In una \textbf{lega metallica} domina il termine geometrico: $GF$ vale
+      circa 2 e dipende poco dalla temperatura.
+\item In una \textbf{pasta al carbonio}, particelle di carbonio in una matrice
+      polimerica, la deformazione allontana le particelle e cambia la
+      resistività: $GF$ è più alto, ma dipende da tutto ciò che modifica la
+      matrice, a partire dalla temperatura.
+\end{itemize}
+
+\subsection{Il montante come elemento elastico}
+
+Il montante (\emph{shank}) regge il vomere e lavora a flessione: una faccia è tesa
+e quella opposta compressa, con deformazioni proporzionali al carico. I due
+estensimetri si applicano sulle facce opposte, allineati all'asse longitudinale,
+nella zona di maggiore flessione ma lontano da saldature, fori e variazioni di
+sezione (Figura~\ref{fig:montante}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize},
+  >={Latex[length=1.8mm,width=1.4mm]}]
+  % montante visto di lato
+  \fill[black!8] (0,0) rectangle (1,5);
+  \draw[thick] (0,0) rectangle (1,5);
+  \draw[dashed] (0.5,-0.2) -- (0.5,5.2);
+  \node[anchor=west] at (1.1,4.4) {\scriptsize asse neutro};
+  \draw[->] (1.1,4.4) -- (0.52,4.4);
+  % vincolo in alto
+  \fill[pattern=north east lines] (-0.5,5) rectangle (1.5,5.35);
+  \draw (-0.5,5) -- (1.5,5);
+  \node at (3.0,5.2) {telaio dell'aratro};
+  % carico in basso
+  \draw[very thick,->] (-0.9,0.3) -- (-0.05,0.3);
+  \node[anchor=east] at (-0.95,0.3) {$F$ (reazione del terreno)};
+  % griglie
+  \fill[black!70] (-0.18,2.0) rectangle (0,3.3);
+  \fill[black!70] (1.0,2.0) rectangle (1.18,3.3);
+  \node[anchor=east,align=right] at (-0.3,2.65) {$G_1$: faccia tesa\\ $+\varepsilon$};
+  \node[anchor=west,align=left] at (1.3,2.65) {$G_2$: faccia compressa\\ $-\varepsilon$};
+  \node[anchor=north] at (0.5,-0.45) {vomere};
+\end{tikzpicture}
+\caption{Montante sollecitato a flessione. Le due griglie $G_1$ e $G_2$ sono
+incollate sulle facce opposte, nella zona di maggiore flessione e lontano da
+fori e saldature: una è tesa, l'altra compressa, con deformazioni uguali e di
+segno opposto.}
+\label{fig:montante}
+\end{figure}
+
+Per un acciaio con $E\approx\SI{210}{\giga\pascal}$, \num{1000}\,\ustrain\
+corrispondono a circa \SI{210}{\mega\pascal} e il fondo scala a circa
+\SI{420}{\mega\pascal}: si assume che il montante resti in campo elastico. Lo
+stesso dato pone un vincolo alla tecnologia: servono acciai ad alta resistenza, e
+il processo con cui si applica il sensore non deve rovinarne il trattamento
+termico.
+
+% =============================================================================
+\section{Soluzione commerciale: estensimetro a foglio metallico}
+% =============================================================================
+
+\subsection{Struttura e materiali}
+
+Come riferimento si prende la serie Y di HBM/HBK, nel formato lineare da
+\SI{6}{\milli\metre} e \SI{350}{\ohm} \cite{hbmY,hbmCat}. È un sandwich di tre
+strati: un supporto in poliimmide da \SI{45}{\micro\metre}, una griglia in
+costantana (lega rame-nichel) da \SI{3.8}{\micro\metre} o \SI{5}{\micro\metre} e
+una copertura in poliimmide (Figura~\ref{fig:sezioni}a).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}]
+  % (a)
+  \node[font=\footnotesize\bfseries] at (2.6,3.0) {(a) Foglio metallico};
+  \fill[black!30] (0,0) rectangle (5.2,0.6); \node at (2.6,0.3) {acciaio del montante};
+  \fill[black!8] (0.3,0.6) rectangle (4.9,0.8);
+  \fill[orange!35] (0.5,0.8) rectangle (4.7,1.3);
+  \fill[orange!20] (0.5,1.3) rectangle (4.7,1.85);
+  \foreach \x in {0.9,1.4,...,4.0} \fill[blue!60!black] (\x,1.3) rectangle (\x+0.28,1.46);
+  \draw (0,0) rectangle (5.2,0.6); \draw (0.3,0.6) rectangle (4.9,0.8);
+  \draw (0.5,0.8) rectangle (4.7,1.3); \draw (0.5,1.3) rectangle (4.7,1.85);
+  \node at (2.6,1.05) {poliimmide, \SI{45}{\micro\metre}};
+  \node at (2.6,1.66) {copertura in poliimmide};
+  \draw (4.0,1.38) -- (5.3,2.2) node[anchor=west,align=left] {costantana,\\3,8--5\,\si{\micro\metre}};
+  \draw (4.85,0.7) -- (5.5,0.9) node[anchor=west] {adesivo};
+  % (b)
+  \begin{scope}[xshift=8.2cm]
+  \node[font=\footnotesize\bfseries] at (2.6,3.0) {(b) Serigrafato};
+  \fill[black!30] (0,0) rectangle (5.2,0.6); \node at (2.6,0.3) {acciaio del montante};
+  \fill[black!8] (0.3,0.6) rectangle (4.9,0.8);
+  \fill[orange!35] (0.5,0.8) rectangle (4.7,1.5);
+  \fill[green!15] (0.5,1.5) rectangle (4.7,2.2);
+  \fill[black!75] (1.2,1.5) rectangle (4.0,1.72);
+  \fill[black!40] (0.7,1.5) -- (0.7,1.62) -- (1.1,1.62) -- (1.2,1.82) -- (1.5,1.82) -- (1.5,1.72) -- (1.2,1.72) -- (1.2,1.5) -- cycle;
+  \fill[black!40] (4.5,1.5) -- (4.5,1.62) -- (4.1,1.62) -- (4.0,1.82) -- (3.7,1.82) -- (3.7,1.72) -- (4.0,1.72) -- (4.0,1.5) -- cycle;
+  \draw (0,0) rectangle (5.2,0.6); \draw (0.3,0.6) rectangle (4.9,0.8);
+  \draw (0.5,0.8) rectangle (4.7,1.5); \draw (0.5,1.5) rectangle (4.7,2.2);
+  \node at (2.6,1.15) {poliimmide, \SI{125}{\micro\metre}};
+  \node at (2.6,2.0) {incapsulante};
+  \draw (1.9,1.62) -- (-0.1,2.3) node[anchor=south] {carbonio, \SI{10}{\micro\metre}};
+  \draw (4.3,1.58) -- (5.2,2.3) node[anchor=south] {argento};
+  \end{scope}
+\end{tikzpicture}
+\caption{Sezione dei due estensimetri incollati al montante (non in scala). In (a)
+la griglia è ricavata per asportazione da un foglio laminato; in (b) l'elemento
+sensibile è depositato per stampa.}
+\label{fig:sezioni}
+\end{figure}
+
+La griglia a serpentina è una necessità elettrica. La costantana ha resistività
+di circa \SI{0.49}{\micro\ohm\metre}: un foglio da \SI{5}{\micro\metre} ha una
+resistenza di strato di circa \SI{0.1}{\ohm} per quadro, e per arrivare a
+\SI{350}{\ohm} servono circa \num{3600} quadri. Con piste larghe, per esempio,
+\SI{40}{\micro\metre} sono \SI{143}{\milli\metre} di conduttore, cioè 24 tratti da
+\SI{6}{\milli\metre}. Per questo serve un processo ad alta risoluzione come la
+fotolitografia.
+
+\subsection{Processo di fabbricazione}
+
+Il processo è \emph{sottrattivo}: si parte da un foglio continuo di metallo e si
+toglie quello che non serve. Il foglio di costantana viene unito al supporto in
+poliimmide e coperto con un materiale fotosensibile (\emph{fotoresist}). La luce,
+passando attraverso una maschera, vi trasferisce il disegno della griglia; un bagno
+chimico scioglie poi il metallo rimasto scoperto. Alla fine la resistenza viene
+portata al valore nominale (\emph{trimming}), si applica la copertura e si separano
+i singoli pezzi.
+
+Il punto di forza è la precisione: le piste sono sottili, regolari e ripetibili da
+un pezzo all'altro. Inoltre la griglia può essere adattata al materiale su cui andrà
+incollata, in modo che la dilatazione termica pesi poco sulla misura. È
+l'auto-compensazione: per l'acciaio ferritico il produttore offre l'adattamento a
+\num{10.8e-6}\,\si{\per\kelvin} \cite{hbmY}. Il rovescio della medaglia è che servono
+molte fasi, maschere e bagni chimici, e che si sceglie tra i formati a catalogo.
+
+\subsection{Prestazioni dichiarate}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Estensimetro commerciale: dati di catalogo della serie Y
+\cite{hbmY,hbmCat}.}
+\label{tab:foglio}
+\begin{tabular}{@{}p{6.2cm} p{8.6cm}@{}}
+\toprule
+\textbf{Grandezza} & \textbf{Valore} \\
+\midrule
+Fattore di taratura & circa 2, tolleranza $\pm$\SI{1}{\percent} (griglia
+$\geq\SI{3}{\milli\metre}$) \\
+Coefficiente termico di $GF$ & $(115\pm10)\cdot10^{-6}$\,\si{\per\kelvin} \\
+Tolleranza di resistenza & $\pm$\SI{0.3}{\percent} \\
+Temperatura di impiego (statica) & \SI{-70}{\celsius} \dots\ \SI{200}{\celsius} \\
+Isteresi meccanica & 1\,\ustrain\ al primo ciclo (tipo da \SI{120}{\ohm},
+adesivo Z70) \\
+Vita a fatica & oltre $10^7$ cicli a $\pm$\num{1000}\,\ustrain\ (tipo da
+\SI{120}{\ohm}) \\
+Allungamento massimo & \num{50000}\,\ustrain\ (tipo da \SI{120}{\ohm}) \\
+Tensione massima di ponte & \SI{13}{\volt} su acciaio (LY11, \SI{6}{\milli\metre},
+\SI{350}{\ohm}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+I dati di catalogo sono in Tabella~\ref{tab:foglio}. I \SI{5}{\volt} del progetto sono ben sotto il limite di \SI{13}{\volt}. Nel
+seguito si usa $GF=\num{2.05}$.
+
+\subsection{Installazione}
+
+L'estensimetro si compra finito, ma il sensore si completa sul pezzo: sgrassaggio
+e abrasione della superficie, incollaggio con adesivo dedicato, polimerizzazione,
+saldatura dei fili, poi rivestimento e potting contro polvere, umidità e urti.
+L'incollaggio è la fase più sensibile, perché tutta la deformazione passa
+dall'adesivo. È anche un'operazione manuale, da ripetere due volte per vomere.
+
+% =============================================================================
+\section{Tecnologie di stampa per sensori}
+% =============================================================================
+
+\subsection{Dal processo sottrattivo a quello additivo}
+
+L'elettronica stampata segue la strada opposta: invece di togliere materiale, lo
+deposita solo dove serve. Una pasta o un inchiostro conduttivo viene stampato su un
+film e poi scaldato in forno, dove il solvente evapora e lo strato si consolida. Le
+fasi sono poche, gli scarti ridotti, e per cambiare la forma del sensore basta
+cambiare il disegno di stampa.
+
+\subsection{Le tecniche candidate}
+
+\paragraph{Rotocalco.} Il disegno è inciso in piccole celle sulla superficie di un
+cilindro metallico. Le celle si riempiono di inchiostro, una racla toglie
+l'eccesso e il cilindro trasferisce l'inchiostro al film premuto da un rullo
+(Figura~\ref{fig:stampa}a). È un processo continuo, veloce e adatto a tirature molto
+lunghe, come quelle delle riviste o degli imballaggi. Il cilindro però è costoso e va
+rifatto a ogni modifica del disegno.
+
+\paragraph{Serigrafia (\emph{screen printing}).} Una racla spinge una pasta densa
+attraverso le maglie aperte di un telaio (Figura~\ref{fig:stampa}b), come nella
+stampa delle magliette. Gli strati sono spessi, il telaio è economico e si può
+lavorare anche un foglio alla volta. Il limite è la risoluzione: i dettagli molto
+fini non si riescono a stampare.
+
+\paragraph{Inkjet.} Come in una stampante da ufficio, una testina deposita gocce di
+inchiostro seguendo un file. Non serve nessuna matrice, quindi è ideale per i
+prototipi, ma gli strati sono sottili, gli ugelli possono intasarsi e la
+produttività è bassa.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize},
+  >={Latex[length=1.6mm,width=1.3mm]}]
+  % (a) rotocalco
+  \node[font=\footnotesize\bfseries] at (2.4,5.1) {(a) Rotocalco};
+  \fill[blue!20] (0.7,0) rectangle (4.1,0.75);
+  \draw (0.7,1.0) -- (0.7,0) -- (4.1,0) -- (4.1,1.0);
+  \node at (2.4,0.17) {inchiostro};
+  \fill[black!12] (2.4,1.7) circle (1.2); \draw (2.4,1.7) circle (1.2);
+  \foreach \a in {0,15,...,345} \fill[blue!60!black] ($(2.4,1.7)+(\a:1.13)$) circle (0.045);
+  \node[align=center] at (2.4,1.7) {cilindro\\inciso};
+  \draw[->] ($(2.4,1.7)+(150:0.85)$) arc (150:95:0.85);
+  \draw[very thick,orange!80!black] (-0.3,2.95) -- (5.1,2.95);
+  \draw[->] (5.1,2.95) -- (5.5,2.95);
+  \node[anchor=south east] at (0.9,3.0) {film};
+  \draw[fill=white] (2.4,3.63) circle (0.65); \node[align=center] at (2.4,3.63) {rullo di\\pressione};
+  \draw[very thick] (0.15,2.35) -- (1.25,2.05); \node[anchor=east] at (0.15,2.35) {racla};
+  % (b) serigrafia
+  \begin{scope}[xshift=7.6cm]
+  \node[font=\footnotesize\bfseries] at (3.2,5.1) {(b) Serigrafia};
+  \fill[black!15] (0,0.5) rectangle (6.4,0.9); \draw (0,0.5) rectangle (6.4,0.9); \node at (3.2,0.7) {piano di stampa};
+  \fill[orange!45] (0.6,0.9) rectangle (5.8,1.1); \draw (0.6,0.9) rectangle (5.8,1.1);
+  \node[anchor=north west] at (5.0,0.45) {film di poliimmide}; \draw (5.6,0.4) -- (5.5,1.0);
+  \fill[black!60] (0,1.75) rectangle (0.3,2.4); \fill[black!60] (6.1,1.75) rectangle (6.4,2.4);
+  \draw[line width=2pt] (0.3,1.85) -- (1.6,1.85); \draw[line width=2pt] (4.0,1.85) -- (6.1,1.85);
+  \draw[line width=1.2pt,dotted] (1.6,1.85) -- (4.0,1.85);
+  \fill[blue!60!black] (1.6,1.1) rectangle (2.8,1.25);
+  \fill[blue!60!black] (2.95,1.9) .. controls (3.1,2.5) and (3.5,2.4) .. (3.95,1.9) -- cycle;
+  \draw[fill=black!35] (2.5,1.95) -- (2.75,1.95) -- (2.45,3.3) -- (2.05,3.3) -- cycle;
+  \node[anchor=south] at (2.25,3.3) {racla}; \draw[->,thick] (2.7,2.9) -- (3.8,2.9);
+  \draw (3.6,2.1) -- (4.2,3.2) node[anchor=west] {pasta};
+  \draw (5.0,1.9) -- (5.2,2.3) node[anchor=south] {emulsione};
+  \draw (1.9,1.8) -- (1.0,2.6) node[anchor=south] {maglia aperta};
+  \end{scope}
+\end{tikzpicture}
+\caption{Principio delle due tecniche con matrice più rilevanti per il progetto.
+Nel rotocalco lo spessore dipende dal volume delle celle incise; nella serigrafia
+dipende dalla maglia e dallo spessore dell'emulsione.}
+\label{fig:stampa}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Tecniche di stampa a confronto (valutazione qualitativa).}
+\label{tab:stampa}
+\begin{tabular}{@{}p{3.6cm} p{3.6cm} p{3.6cm} p{3.6cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Rotocalco} & \textbf{Serigrafia} & \textbf{Inkjet} \\
+\midrule
+Matrice & cilindro inciso & telaio & nessuna \\
+Costo di avvio & alto & basso & minimo \\
+Spessore dello strato & sottile & spesso & sottile \\
+Dettagli fini & buoni & limitati & buoni \\
+Velocità & molto alta & media & bassa \\
+Tiratura adatta & molto grande & piccola e media & prototipi \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Perché la serigrafia}
+
+La Tabella~\ref{tab:stampa} riassume le differenze. La scelta segue dai requisiti
+del sensore, non dalla tecnica più fine.
+
+\begin{enumerate}
+\item \textbf{La risoluzione non serve.} Una pasta al carbonio è molto più resistiva
+      di un metallo. Basta un rettangolo di \SI{6}{\milli\metre} per
+      \SI{3}{\milli\metre}, dove la costantana richiede una serpentina di piste
+      sottili. Un errore di bordo di \SI{50}{\micro\metre} su \SI{3}{\milli\metre}
+      vale l'\SI{1.7}{\percent} e si corregge con il trimming.
+\item \textbf{Lo spessore serve.} La resistenza dello strato dipende dal suo
+      spessore: uno scarto di un micrometro pesa il \SI{10}{\percent} su uno strato
+      di \SI{10}{\micro\metre}, ma il \SI{50}{\percent} su uno di
+      \SI{2}{\micro\metre}. Uno strato spesso è più facile da ripetere uguale.
+\item \textbf{I volumi sono piccoli.} Un aratro a otto vomeri usa 16
+      estensimetri. Anche cento macchine l'anno sono solo \num{1600} pezzi: il
+      cilindro di un rotocalco non si ripaga.
+\end{enumerate}
+
+Il rotocalco resta la scelta giusta in un altro scenario, cioè sensori identici in
+grandissime quantità; l'inkjet conviene per prototipi o pezzi unici.
+
+% =============================================================================
+\section{Soluzione innovativa: estensimetro serigrafato}
+% =============================================================================
+
+\subsection{Struttura}
+
+Il sensore è un rettangolo di pasta al carbonio serigrafato su un film di poliimmide
+da \SI{125}{\micro\metre}, con due contatti d'argento alle estremità e uno strato
+protettivo (Figura~\ref{fig:sezioni}b). Si stampa sul film e non direttamente sul
+montante, perché un pezzo così grande e pesante non si può portare in macchina da
+stampa e in forno. Una volta pronto, si incolla come un estensimetro commerciale.
+
+Questo rende il confronto pulito: stessa posizione, stesso adesivo, stesso circuito.
+Cambia soltanto il modo in cui è fatto l'elemento sensibile.
+
+\subsection{Dimensionamento}
+
+Come riferimento si prende una pasta commerciale al carbonio con resistenza di strato di \SI{1}{\kilo\ohm} per quadro a
+\SI{25}{\micro\metre} \cite{kalenik}. Con uno strato secco ipotizzato di
+\SI{10}{\micro\metre}:
+\begin{equation}
+R_s=\SI{1}{\kilo\ohm}\cdot\frac{25}{10}=\SI{2.5}{\kilo\ohm}\text{ per quadro},
+\qquad
+R=R_s\,\frac{L}{w}=\SI{2.5}{\kilo\ohm}\cdot\frac{6}{3}=\SI{5}{\kilo\ohm}.
+\end{equation}
+Bastano quindi due quadri di materiale, contro i circa \num{3600} della costantana
+(Figura~\ref{fig:layout}). Per il fattore di taratura si assume $GF=5$, valore
+centrale tra quelli misurati su acciaio (da \num{4.1} a \num{5.8} \cite{kulha}) e
+interno all'intervallo stimato su poliimmide (da 4 a 8 \cite{kalenik}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize},
+  >={Latex[length=1.5mm,width=1.2mm]}]
+  % foglio
+  \node[font=\footnotesize\bfseries] at (2.6,2.6) {(a) Foglio metallico};
+  \draw[fill=orange!20] (0,0) rectangle (5.2,2.0);
+  \foreach \i in {0,...,7} \draw[blue!60!black,line width=1pt] (1.5,0.3+\i*0.2) -- (4.5,0.3+\i*0.2);
+  \foreach \i in {0,2,4,6} \draw[blue!60!black,line width=1.6pt] (4.5,0.3+\i*0.2) -- (4.5,0.5+\i*0.2);
+  \foreach \i in {1,3,5} \draw[blue!60!black,line width=1.6pt] (1.5,0.3+\i*0.2) -- (1.5,0.5+\i*0.2);
+  \fill[blue!60!black] (0.4,0.25) rectangle (1.1,0.75); \fill[blue!60!black] (0.4,1.25) rectangle (1.1,1.75);
+  \draw[blue!60!black,line width=1.6pt] (1.1,0.3) -- (1.5,0.3); \draw[blue!60!black,line width=1.6pt] (1.1,1.7) -- (1.5,1.7);
+  \draw[<->] (1.5,-0.25) -- (4.5,-0.25) node[midway,below] {\SI{6}{\milli\metre}};
+  \node at (2.6,-0.95) {$R=\SI{350}{\ohm}$, circa 3600 quadri};
+  % stampato
+  \begin{scope}[xshift=7.4cm]
+  \node[font=\footnotesize\bfseries] at (2.8,2.6) {(b) Serigrafato};
+  \draw[fill=orange!20] (0,0) rectangle (5.6,2.0);
+  \fill[black!80] (1.4,0.25) rectangle (4.4,1.75);
+  \fill[black!40] (0.4,0.25) rectangle (1.5,1.75); \fill[black!40] (4.3,0.25) rectangle (5.2,1.75);
+  \node[white] at (2.9,1.0) {carbonio}; \node at (0.93,1.0) {Ag}; \node at (4.75,1.0) {Ag};
+  \draw[<->] (1.5,-0.25) -- (4.3,-0.25) node[midway,below] {\SI{6}{\milli\metre}};
+  \draw[<->] (5.85,0.25) -- (5.85,1.75) node[midway,right] {\SI{3}{\milli\metre}};
+  \node at (2.8,-0.95) {$R=\SI{5}{\kilo\ohm}$, 2 quadri};
+  \end{scope}
+\end{tikzpicture}
+\caption{Geometria in pianta (schematica). La resistività della pasta
+sostituisce la serpentina: il disegno stampato è un rettangolo e non richiede alta
+risoluzione.}
+\label{fig:layout}
+\end{figure}
+
+La potenza dissipata, con \SI{2.5}{\volt} ai capi dell'elemento, è
+\begin{equation}
+P=\frac{V^2}{R}=\frac{(\SI{2.5}{\volt})^2}{\SI{5}{\kilo\ohm}}=\SI{1.25}{\milli\watt},
+\end{equation}
+contro \SI{17.9}{\milli\watt} di un estensimetro da \SI{350}{\ohm}: il sensore si
+scalda meno e consuma meno.
+
+\subsection{Il limite: la temperatura}
+
+Il valore $GF=5$ non è costante. Tra 0 e \SI{80}{\celsius} passa da \num{4.1} a
+\num{5.8} \cite{kulha}, in media lo \SI{0.43}{\percent} per kelvin rispetto al valore
+centrale. Per restare entro l'uno per cento bisogna quindi conoscere la temperatura
+del sensore entro
+\begin{equation}
+\Delta T=\frac{\SI{1}{\percent}}{\SI{0.43}{\percent\per\kelvin}}\approx\SI{2.3}{\kelvin}.
+\end{equation}
+Serve un termistore accanto all'elemento sensibile: il sensore di temperatura interno
+al microcontrollore è troppo lontano.
+
+% =============================================================================
+\section{Lettura del sensore}
+\label{sec:ponte}
+% =============================================================================
+
+Le due soluzioni usano lo stesso circuito. Cambiano il valore delle resistenze di
+completamento e il guadagno.
+
+\subsection{Partitore resistivo e ponte di Wheatstone}
+
+Con un solo estensimetro in un partitore, il segnale nominale della soluzione
+commerciale (\SI{2.56}{\milli\volt}) è sovrapposto a un offset di
+\SI{2.5}{\volt}: amplificare per cento porterebbe l'offset a \SI{250}{\volt}. Per sottrarlo in
+continua, senza perdere la componente statica che è il carico da misurare, serve
+un secondo ramo di riferimento: cioè un ponte (Figura~\ref{fig:ponte}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize},
+  >={Latex[length=1.6mm,width=1.3mm]}, dot/.style={circle,fill,inner sep=1pt}]
+  % ---------- partitore ----------
+  \node at (1,5.2) {\textbf{(a) Partitore}};
+  \draw (1,4.6) -- (1,4.2); \node[above] at (1,4.6) {$V_e$};
+  \rv{1}{3.7}{pa}{$R$}
+  \draw (1,3.22) -- (1,2.75) node[dot]{};
+  \draw (1,2.75) -- (2.2,2.75) node[right] {$V_o$};
+  \draw (1,2.75) -- (1,2.18);
+  \rv{1}{1.7}{pb}{$R(1+x)$}
+  \draw (1,1.22) -- (1,0.8); \draw (0.7,0.8) -- (1.3,0.8);
+  \draw (0.8,0.7) -- (1.2,0.7); \draw (0.9,0.6) -- (1.1,0.6);
+  \node[align=left,anchor=north west] at (0.0,0.35) {$V_o\simeq\dfrac{V_e}{2}+\dfrac{V_e}{4}x$\\[1mm] offset $V_e/2$};
+  % ---------- ponte ----------
+  \node at (7.7,5.2) {\textbf{(b) Mezzo ponte}};
+  \draw (5.8,4.6) -- (9.6,4.6); \node[above] at (7.7,4.6) {$V_e$};
+  \draw (5.8,4.6) -- (5.8,4.2); \draw (9.6,4.6) -- (9.6,4.2);
+  \rv{5.8}{3.7}{ba}{}
+  \node[anchor=east,font=\scriptsize] at (5.5,3.7) {$R(1-x)$ ($G_2$)};
+  \rv{9.6}{3.7}{bc}{$R$}
+  \draw (5.8,3.22) -- (5.8,2.75) node[dot](ma){};
+  \draw (9.6,3.22) -- (9.6,2.75) node[dot](mb){};
+  \draw (5.8,2.75) -- (5.8,2.18); \draw (9.6,2.75) -- (9.6,2.18);
+  \rv{5.8}{1.7}{bb}{}
+  \node[anchor=east,font=\scriptsize] at (5.5,1.7) {$R(1+x)$ ($G_1$)};
+  \rv{9.6}{1.7}{bd}{$R$}
+  \draw (5.8,1.22) -- (5.8,0.9) -- (9.6,0.9);
+  \draw (9.6,1.22) -- (9.6,0.9);
+  \draw (7.7,0.9) -- (7.7,0.8); \draw (7.4,0.8) -- (8.0,0.8);
+  \draw (7.5,0.7) -- (7.9,0.7); \draw (7.6,0.6) -- (7.8,0.6);
+  \draw[<->,semithick] (6.0,2.75) -- (9.4,2.75);
+  \node[above] at (7.7,2.8) {$V_o=\dfrac{V_e}{2}\,x$};
+  \node[align=left,anchor=north west] at (6.2,0.35) {zero all'equilibrio, nessun termine quadratico};
+\end{tikzpicture}
+\caption{(a) Partitore con un solo estensimetro $G_1$: l'uscita porta un offset di
+$V_e/2$. (b) Mezzo ponte con le due griglie $G_1$ e $G_2$ in bracci adiacenti
+e due resistenze fisse: l'uscita è nulla a riposo e vale $V_e\,x/2$, con
+$x=\Delta R/R=GF\cdot\varepsilon$.}
+\label{fig:ponte}
+\end{figure}
+
+Con due elementi attivi in bracci adiacenti l'uscita è
+\begin{equation}
+V_o=\frac{V_e}{2}\,\frac{\Delta R}{R}=\frac{V_e}{2}\,GF\,\varepsilon ,
+\label{eq:ponte}
+\end{equation}
+doppia rispetto al partitore ed esatta, senza termine quadratico. Il confronto è
+in Tabella~\ref{tab:confronto}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Partitore resistivo e ponte di Wheatstone a confronto.}
+\label{tab:confronto}
+\begin{tabular}{@{}p{2.6cm} p{6.2cm} p{6.2cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Partitore} & \textbf{Ponte} \\
+\midrule
+Sensibilità a $\Delta R/R$ & $V_e/(4R)$, come il quarto di ponte &
+$V_e/2\cdot\Delta R/R$, doppia con due griglie \\
+Linearità & errore di secondo ordine, $\sim(\Delta R/R)^2/8$ &
+esatta con elementi complementari \\
+Punto di lavoro & offset di \SI{2.5}{\volt} da sottrarre, segnale/offset
+$10^{-3}$ & zero all'equilibrio: si amplifica solo il segnale \\
+Deriva termica & nessun elemento di riferimento che la compensi &
+compensata per simmetria geometrica \\
+Dipendenza da $V_{cc}$ & diretta e non compensata &
+ratio-metrica con l'ADC \\
+Rumore di modo comune & arriva all'amplificatore, serve CMRR alto &
+rigettato dalla struttura e dal CMRR dell'INA333 \\
+Amplificazione & differenziale obbligatoria, con offset elevato &
+differenziale a guadagno 100 su segnale piccolo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Segnale e guadagno nelle due soluzioni}
+
+Dalla~\eqref{eq:ponte}, a \num{1000}\,\ustrain:
+\begin{align*}
+\text{foglio metallico:}\quad & V_o=\tfrac{5}{2}\cdot\num{2.05}\cdot10^{-3}=\SI{5.13}{\milli\volt},\\
+\text{serigrafato:}\quad & V_o=\tfrac{5}{2}\cdot 5\cdot10^{-3}=\SI{12.5}{\milli\volt}.
+\end{align*}
+L'amplificatore è un INA333, con $G=1+\SI{100}{\kilo\ohm}/R_G$ \cite{ina} e
+riferimento a metà alimentazione. Con il foglio si usa $G=100$
+($R_G=\SI{1.01}{\kilo\ohm}$); con il serigrafato basta $G=40$
+($R_G=\SI{2.56}{\kilo\ohm}$). In entrambi i casi si ottengono circa
+\SI{0.5}{\volt} a \num{1000}\,\ustrain, e la scheda è la stessa.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize},
+  >={Latex[length=1.6mm,width=1.3mm]},
+  b/.style={draw,rounded corners=1.5pt,minimum height=1.1cm,text width=2.35cm,
+            align=center,inner sep=2pt,fill=white},
+  v/.style={font=\scriptsize,align=center}]
+  \node[b] (a) at (0,0)    {Mezzo ponte\\$V_e=\SI{5}{\volt}$};
+  \node[b] (c) at (3.35,0) {INA333\\$G=100$\\(stampato: 40)};
+  \node[b] (d) at (6.7,0)  {Filtro\\2 poli,\\\SI{1}{\kilo\hertz}};
+  \node[b] (e) at (10.05,0){ADC 10 bit\\ATtiny412};
+  \draw[->,semithick] (a) -- (c);
+  \draw[->,semithick] (c) -- (d);
+  \draw[->,semithick] (d) -- (e);
+  \node[v] at (1.68,-1.3) {\SI{5.13}{\milli\volt}\\(stampato:\\\SI{12.5}{\milli\volt})};
+  \node[v] at (5.03,-1.3) {\SI{0.51}{\volt}\\(stampato:\\\SI{0.50}{\volt})};
+  \node[v] at (10.05,-1.3) {\SI{4.88}{\milli\volt}/LSB\\$=\num{9.5}\,\ustrain$};
+  \node[v] at (10.05,1.35) {16 campioni:\\$\num{2.4}\,\ustrain$};
+  \draw[->] (10.05,0.9) -- (e.north) ;
+\end{tikzpicture}
+\caption{Catena del segnale di un ramo, con i livelli alla deformazione
+nominale di \num{1000}\,\ustrain. L'accumulo di 16 campioni porta la risoluzione
+da \num{9.5} a \num{2.4}\,\ustrain. Tra parentesi i valori del sensore serigrafato.}
+\label{fig:catena}
+\end{figure}
+
+Un passo dell'ADC a 10 bit vale \SI{4.88}{\milli\volt}, cioè \num{9.5}\,\ustrain\
+con il foglio e \num{9.8}\,\ustrain\ con il serigrafato. Accumulando 16 campioni,
+con rumore sufficiente a fare da dither, si scende a circa \num{2.4}\,\ustrain\ in
+entrambi i casi (Figura~\ref{fig:catena}): la risoluzione non distingue le due
+tecnologie.
+
+\subsection{Accoppiamento, deriva di zero e consumo}
+
+\paragraph{Accoppiamento.} Se i due elementi differiscono di una frazione
+$\delta$, il ponte parte da un offset $V_e\,\delta/4$. Con $G=40$ e un fondo scala
+di circa \SI{1.2}{\volt} nel caso caldo ($GF=\num{5.8}$), l'uscita resta entro
+$\pm$\SI{2.5}{\volt} dal riferimento solo se $\delta<\SI{2.7}{\percent}$. Il foglio
+($\pm$\SI{0.3}{\percent}) lo rispetta di fabbrica; una stampa può non rispettarlo:
+è la ragione del trimming, con obiettivo dell'\SI{1}{\percent}.
+
+\paragraph{Deriva di zero.} Una variazione termica uguale nei due elementi si
+annulla nel ponte. Resta la differenza $\Delta\alpha$ tra i due coefficienti di
+temperatura, che equivale a una deformazione apparente
+\begin{equation}
+\varepsilon_{app}=\frac{\Delta\alpha\,\Delta T}{2\,GF}.
+\end{equation}
+A parità di $\Delta\alpha$ il serigrafato, con $GF$ più alto, è favorito: per
+\num{10e-6}\,\si{\per\kelvin} si hanno \num{1.0}\,\ustrain\ per kelvin contro
+\num{2.4}. Ma la costantana è accoppiata di fabbrica, mentre per il carbonio
+$\Delta\alpha$ dipende dall'uniformità del lotto: i due elementi di un ponte vanno
+presi dallo stesso foglio, in posizioni vicine.
+
+\paragraph{Consumo.} L'intero ponte assorbe \SI{71}{\milli\watt} con il foglio e
+\SI{5}{\milli\watt} con il serigrafato: un vantaggio, se il punto di misura dovesse
+essere alimentato a batteria.
+
+\subsection{Front-end e taratura}
+
+Il front-end è un ATtiny412, a pochi centimetri dal sensore. Rispetto al più noto
+ATtiny85 ha una UART hardware, il controllo CRC della propria memoria e un ADC a 10
+bit da \num{115} kSPS contro \num{15} \cite{attiny}. Ogni \SI{10}{\milli\second} calcola media e
+picco, applica le correzioni e produce un dato digitale con stato, temperatura e
+CRC. Qui finisce il perimetro dello studio.
+
+La taratura ha tre passi: zero meccanico con il vomere fuori terra; guadagno con
+carico noto o cella di riferimento; compensazione termica continua. Per il foglio
+la compensazione riguarda soprattutto lo zero e basta la temperatura del
+front-end. Per il serigrafato riguarda anche il guadagno, con una tabella di
+$GF(T)$ in EEPROM ricavata sul lotto e il termistore sul film.
+
+Regolatore lineare locale, filtro a $\pi$, protezioni TVS e cavo schermato valgono
+per entrambe le soluzioni: con segnali di pochi millivolt accanto ad alternatore ed
+elettrovalvole sono necessari comunque. L'impedenza più alta del serigrafato lo
+rende più sensibile agli accoppiamenti capacitivi, e quindi il cavo tra sensore e
+front-end deve restare corto.
+
+% =============================================================================
+\section{Confronto tra le due soluzioni}
+% =============================================================================
+
+\subsection{Quadro d'insieme}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Estensimetro commerciale e serigrafato. Con l'asterisco i valori calcolati o
+ipotizzati in questo studio; gli altri vengono dalle fonti citate nelle sezioni
+precedenti.}
+\label{tab:finale}
+\begin{tabular}{@{}p{3.6cm} p{4.7cm} p{4.9cm} p{1.2cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Foglio metallico} & \textbf{Serigrafato in carbonio} &
+\textbf{Meglio} \\
+\midrule
+Processo & sottrattivo, fotolitografia & additivo, serigrafia & stampa \\
+Resistenza & \SI{350}{\ohm}, $\pm$\SI{0.3}{\percent} &
+\SI{5}{\kilo\ohm}*, da portare a valore & foglio \\
+$GF$ a temperatura ambiente & circa 2 & 4--6 & stampa \\
+Segnale a \num{1000}\,\ustrain & \SI{5.13}{\milli\volt}* &
+\SI{12.5}{\milli\volt}* & stampa \\
+Risoluzione utile & \num{2.4}\,\ustrain* & \num{2.4}\,\ustrain* & pari \\
+Variazione di $GF$ da 0 a \SI{80}{\celsius} & circa \SI{0.9}{\percent}* &
+circa \SI{40}{\percent} & foglio \\
+Compensazione termica & adattata all'acciaio & solo dal ponte e dal firmware & foglio \\
+Fatica & oltre $10^7$ cicli a $\pm$\num{1000}\,\ustrain & dato non disponibile & foglio \\
+Potenza del ponte & \SI{71}{\milli\watt}* & \SI{5}{\milli\watt}* & stampa \\
+Libertà di geometria & formati a catalogo & disegno libero, più elementi per film & stampa \\
+Disponibilità & immediata & da sviluppare & foglio \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Il confronto è in Tabella~\ref{tab:finale}. Il vantaggio di sensibilità del serigrafato è reale, ma nella catena scelta non
+diventa risoluzione: si traduce in un guadagno più basso. Il suo punto
+debole pesa invece sul requisito principale, la ripetibilità. Senza correzione,
+tra una mattina a \SI{0}{\celsius} e un montante a \SI{80}{\celsius} lo stesso
+carico darebbe letture diverse del \SI{40}{\percent}. Con la correzione il
+bilancio torna nell'ordine dell'uno per cento solo se la temperatura del film è
+nota entro circa \SI{2.3}{\kelvin}, e quella voce da sola consuma tutto il margine.
+
+Sulla fatica pesa la mancanza di dati. Se il
+montante oscilla a \SI{10}{\hertz}, $10^7$ cicli si raggiungono in circa 280 ore
+di lavoro: per il foglio il produttore documenta questa durata, per il
+serigrafato non c'è un valore garantito.
+
+\subsection{Costi}
+
+Gli estensimetri commerciali a \SI{350}{\ohm} si vendono in confezioni da dieci. A
+fine 2026 un tipo lineare da \SI{6}{\milli\metre} per acciaio costa circa
+\num{179}\,\texteuro\ a confezione (IVA esclusa), cioè \num{17.9}\,\texteuro\ al pezzo
+\cite{digikey}. Ne servono due per vomere: circa \num{36}\,\texteuro, contro circa
+\num{15}\,\texteuro\ per il resto del punto di misura
+(Tabella~\ref{tab:costi}). Il sensore è la voce dominante, e questo dà senso
+alla ricerca di un'alternativa.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Costo stimato di un punto di misura con estensimetri commerciali, esclusi
+trasmissione dati e tempo di incollaggio.}
+\label{tab:costi}
+\begin{tabular}{@{}p{9.5cm} r@{}}
+\toprule
+\textbf{Voce} & \textbf{Costo [\texteuro]} \\
+\midrule
+Due estensimetri a foglio, \SI{350}{\ohm} & \num{35.86} \\
+Front-end: ATtiny412, INA333, passivi di precisione, PCB & \num{3.02} \\
+Alimentazione e protezioni & \num{1.35} \\
+Connettori stagni e cavo schermato & \num{3.40} \\
+Custodia, potting, staffa & \num{2.40} \\
+Montaggio e collaudo dell'elettronica (\SI{10}{\minute}) & \num{5.00} \\
+\midrule
+\textbf{Totale} & \num{51.03} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Per un sensore stampato il costo unitario dipende dalla tiratura $n$:
+\begin{equation}
+C(n)=\frac{F}{n}+c ,
+\end{equation}
+con $F$ costo fisso della matrice e dell'avviamento e $c$ costo variabile (film,
+pasta, trimming, collaudo). La Figura~\ref{fig:costi} usa valori
+\emph{ipotizzati} per mostrare l'andamento, non preventivi: serigrafia con
+$F=\num{500}$\,\texteuro\ e $c=\num{3}$\,\texteuro; rotocalco con
+$F=\num{6000}$\,\texteuro\ e $c=\num{1}$\,\texteuro.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[width=12cm,height=6.6cm,xlabel={Tiratura $n$ [pezzi]},
+  ylabel={Costo per pezzo [\texteuro]},xmin=10,xmax=100000,ymin=0.8,ymax=1000,
+  grid=major,grid style={black!12},legend pos=north east,
+  legend cell align=left,legend style={font=\footnotesize,draw=black!30},
+  tick label style={font=\footnotesize},label style={font=\footnotesize},
+  log ticks with fixed point,xtick={10,100,1000,10000,100000},
+  xticklabels={10,100,1000,10\,000,100\,000},ytick={1,10,100,1000},yticklabels={1,10,100,1000}]
+\addplot[black,dashed,thick,domain=10:100000,samples=2]{17.93};
+\addlegendentry{Foglio, prezzo a catalogo}
+\addplot[green!45!black,very thick,domain=10:100000,samples=60]{500/x+3};
+\addlegendentry{Serigrafia (ipotesi)}
+\addplot[blue!70!black,thick,dash dot,domain=10:100000,samples=60]{6000/x+1};
+\addlegendentry{Rotocalco (ipotesi)}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Costo per estensimetro in funzione della tiratura. Con le ipotesi
+adottate la serigrafia scende sotto il prezzo a catalogo oltre circa 34 pezzi, e
+il rotocalco sotto la serigrafia oltre circa \num{2750}. Lo sviluppo del processo
+non è incluso.}
+\label{fig:costi}
+\end{figure}
+
+I punti di incrocio si spostano con le ipotesi, ma l'ordine no: il
+rotocalco richiede tirature molto più alte della serigrafia per ripagare la matrice. Al costo di stampa va
+poi aggiunto lo sviluppo del processo, che il foglio commerciale non richiede.
+
+\subsection{Quale scegliere}
+
+\begin{itemize}
+\item \textbf{Smart Plow, misura del carico per vomere:} foglio metallico. Soddisfa
+      il requisito di ripetibilità con dati di catalogo, resiste ai cicli e si
+      installa subito. Il costo più alto riguarda pochi pezzi per macchina.
+\item \textbf{Sensore serigrafato:} conviene quando servono molti punti di misura
+      identici, geometrie su misura o basso consumo, e quando basta riconoscere un
+      evento (urto, sovraccarico, vomere scarico) più che misurarne il valore.
+\item \textbf{Rotocalco:} ha senso solo per una produzione di massa dello stesso
+      disegno.
+\end{itemize}
+
+% =============================================================================
+\section{Conclusioni}
+% =============================================================================
+
+\begin{itemize}
+\item Lo stesso principio fisico porta a due sensori molto diversi. Nel foglio di
+      costantana il segnale nasce dalla geometria: è piccolo e stabile. Nel composito al
+      carbonio nasce dalla resistività: è più grande e dipende dall'ambiente.
+\item Tra le tecniche di stampa considerate la serigrafia è la più adatta a questo sensore:
+      deposita strati spessi, usa matrici economiche e la sua
+      risoluzione limitata non è un ostacolo, perché bastano due quadri di
+      materiale. Il rotocalco si giustifica solo con grandi tirature.
+\item La stampa su poliimmide seguita da incollaggio evita di portare in
+      forno il montante e lascia invariata l'installazione.
+\item Il serigrafato fornisce \SI{12.5}{\milli\volt} contro \SI{5.13}{\milli\volt} e
+      dissipa \SI{5}{\milli\watt} contro \SI{71}{\milli\watt}, ma il suo $GF$ varia di
+      circa il \SI{40}{\percent} tra 0 e \SI{80}{\celsius}, contro meno
+      dell'\SI{1}{\percent} del foglio.
+\item Il mezzo ponte di Wheatstone e la stessa scheda di lettura servono entrambe le
+      soluzioni: cambiano le resistenze di completamento, il guadagno e la
+      compensazione termica.
+\item Per lo Smart Plow la scelta è l'estensimetro commerciale. La
+      soluzione serigrafata è l'alternativa per applicazioni con molti punti di misura,
+      forme su misura e requisiti di accuratezza meno stringenti.
+\end{itemize}
+
+% =============================================================================
+\begin{sloppypar}
+\begin{thebibliography}{99}
+\addcontentsline{toc}{section}{Riferimenti bibliografici}
+\small
+\bibitem{hbmY} HBK, \emph{Y series --- Strain gages for experimental stress
+analysis}, data sheet B04709 02 E00, 2024.
+\url{https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/B04709.pdf}
+\bibitem{hbmCat} HBM, \emph{Strain Gauges --- First choice for strain
+measurements}, catalogo S01265.
+\url{https://www.hbm.com/fileadmin/mediapool/hbmdoc/technical/S01265.pdf}
+\bibitem{kulha} P. Kulha et al., ``Temperature Dependence of Gauge Factor of
+Printed Piezoresistive Layers Embedded in Organic Coatings'', \emph{Proceedings},
+1(4), 618, 2017. doi:10.3390/proceedings1040618
+\bibitem{kalenik} J. Kalenik et al., ``False Piezoresistive Effect Detection'',
+\emph{Int. J. of Electronics and Telecommunications}, 70(4), 895--900, 2024.
+doi:10.24425/ijet.2024.152075
+\bibitem{ina} Texas Instruments, \emph{INA333 --- Micro-Power Zero-Drift
+Instrumentation Amplifier}, SBOS445C, 2015.
+\url{https://www.ti.com/lit/ds/symlink/ina333.pdf}
+\bibitem{attiny} Microchip Technology, \emph{ATtiny212/412 --- tinyAVR 1-series},
+DS40001911B.
+\bibitem{digikey} DigiKey, Micro-Measurements C4A-06-235SLA-350-39P, confezione da
+10, consultato a dicembre 2026.
+\url{https://www.digikey.it/en/products/detail/micro-measurements-division-of-vishay-precision-group/MMF404146/9857834}
+\end{thebibliography}
+\end{sloppypar}
+
+\end{document}
